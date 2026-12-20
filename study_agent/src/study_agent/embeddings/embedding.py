@@ -32,10 +32,52 @@ class EmbeddingModel:
             #     }
             # )
             try:
-                from main import get_shared_embedding_model
-                self.model = get_shared_embedding_model()
-            except Exception:
+                import sys
+                from pathlib import Path
+
+                root_dir = str(Path(__file__).resolve().parents[4])
+                if root_dir not in sys.path:
+                    sys.path.append(root_dir)
+
+                from shared_models import (
+                    SHARED_EMBEDDING_MODEL_NAME,
+                    get_shared_embedding_model,
+                )
+
+                if settings.embedding_model_name == SHARED_EMBEDDING_MODEL_NAME:
+                    self.model = get_shared_embedding_model()
+                    if self.model is not None:
+                        LOGGER.info(
+                            "Reusing shared embedding model: %s",
+                            settings.embedding_model_name,
+                        )
+                else:
+                    self.model = None
+            except Exception as exc:
+                LOGGER.warning(
+                    "Could not load shared embedding model: %s",
+                    exc,
+                )
                 self.model = None
+
+            if self.model is None:
+                LOGGER.warning(
+                    "Falling back to loading dedicated HuggingFaceEmbeddings: %s",
+                    settings.embedding_model_name,
+                )
+                self.model = HuggingFaceEmbeddings(
+                    model_name=(
+                        settings.embedding_model_name
+                    ),
+                    model_kwargs={
+                        "device": settings.embedding_device
+                    },
+                    encode_kwargs={
+                        "normalize_embeddings": (
+                            settings.normalize_embeddings
+                        )
+                    }
+                )
 
             LOGGER.info(
                 "Embedding model loaded successfully."
