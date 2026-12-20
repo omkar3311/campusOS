@@ -27,10 +27,27 @@ class ResumeStore:
         #     model_name="sentence-transformers/all-MiniLM-L6-v2"
         # )
         try:
-            from main import get_shared_embedding_model
+            import sys
+            from pathlib import Path
+
+            root_dir = str(Path(__file__).resolve().parents[4])
+            if root_dir not in sys.path:
+                sys.path.append(root_dir)
+
+            from shared_models import get_shared_embedding_model
             self._embedding_model = get_shared_embedding_model()
-        except Exception:
+            if self._embedding_model is not None:
+                LOGGER.info("Reusing shared embedding model in ResumeStore.")
+        except Exception as exc:
+            LOGGER.warning("Could not load shared embedding model: %s", exc)
             self._embedding_model = None
+
+        if self._embedding_model is None:
+            LOGGER.warning("Falling back to dedicated HuggingFaceEmbeddings in ResumeStore.")
+            self._embedding_model = HuggingFaceEmbeddings(
+                model_name="sentence-transformers/all-MiniLM-L6-v2",
+                encode_kwargs={"normalize_embeddings": True},
+            )
 
         self._store = None
 

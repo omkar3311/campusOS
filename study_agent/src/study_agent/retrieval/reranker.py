@@ -17,12 +17,39 @@ class DocumentReranker:
 
         try:
             try:
-                from main import get_shared_cross_encoder_model
-                self.model = get_shared_cross_encoder_model()
-            except Exception:
+                import sys
+                from pathlib import Path
+
+                root_dir = str(Path(__file__).resolve().parents[4])
+                if root_dir not in sys.path:
+                    sys.path.append(root_dir)
+
+                from shared_models import (
+                    SHARED_CROSS_ENCODER_MODEL_NAME,
+                    get_shared_cross_encoder_model,
+                )
+
+                if settings.reranker_model_name == SHARED_CROSS_ENCODER_MODEL_NAME:
+                    self.model = get_shared_cross_encoder_model()
+                    if self.model is not None:
+                        LOGGER.info(
+                            "Reusing shared cross-encoder model: %s",
+                            settings.reranker_model_name,
+                        )
+                else:
+                    self.model = None
+            except Exception as exc:
+                LOGGER.warning(
+                    "Could not load shared cross-encoder model: %s",
+                    exc,
+                )
                 self.model = None
 
             if self.model is None:
+                LOGGER.warning(
+                    "Falling back to loading dedicated CrossEncoder: %s",
+                    settings.reranker_model_name,
+                )
                 self.model = CrossEncoder(
                     settings.reranker_model_name
                 )

@@ -310,9 +310,11 @@ def reset_current_college():
 
 
 @app.get("/")
+@app.get("/home")
+@app.get("/story")
 def home(request: Request):
     return templates.TemplateResponse(
-        "new_home2.html",
+        "landing.html",
         {"request": request}
     )
 
@@ -332,15 +334,10 @@ def login(request: Request):
     )
 
 
-@app.get("/campus")
-def campus_home(request: Request):
-    return templates.TemplateResponse("new_home2.html", {"request": request})
-
-
 @app.get("/landing")
-@app.get("/story")
-def story_landing(request: Request):
-    return templates.TemplateResponse("landing.html", {"request": request})
+@app.get("/campus")
+def landing(request: Request):
+    return templates.TemplateResponse("new_home2.html", {"request": request})
 
 
 @app.get("/logout")

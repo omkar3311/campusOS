@@ -9,8 +9,6 @@ import bcrypt
 from datetime import datetime
 import calendar
     
-from transformers import AutoTokenizer, pipeline
-from sentence_transformers import SentenceTransformer
 import chromadb
 import uuid
 
@@ -951,8 +949,20 @@ def add_teacher_by_invite(college_id: int, teacher_name: str, email: str, passwo
         print("Error adding teacher by invite:", e)
         return None
 
-tokenizer = AutoTokenizer.from_pretrained("BAAI/bge-small-en")
-model = SentenceTransformer("BAAI/bge-small-en")
+def _get_embedding_model():
+    import sys
+
+    root_dir = str(Path(__file__).resolve().parents[1])
+    if root_dir not in sys.path:
+        sys.path.append(root_dir)
+
+    from shared_models import get_shared_embedding_model
+
+    embedding_model = get_shared_embedding_model()
+    if embedding_model is None:
+        raise RuntimeError("Shared embedding model is unavailable.")
+    return embedding_model
+
 
 session_collections = {}
 
@@ -1007,7 +1017,7 @@ def reset_session(session_id):
 
 def add_collection(file_name, session_id):
     chunks = chunk_text(file_name)
-    embeddings = model.encode(chunks, normalize_embeddings=True)
+    embeddings = _get_embedding_model().embed_documents(chunks)
 
     collection = get_collection(session_id)
 
@@ -1027,7 +1037,7 @@ def search(file_name, query, session_id, top_k=3, threshold=0.6):
     if collection.count() == 0:
         add_collection(file_name, session_id)
 
-    embed_query = model.encode(query, normalize_embeddings=True)
+    embed_query = _get_embedding_model().embed_query(query)
 
     results = collection.query(
         query_embeddings=[embed_query],

@@ -208,22 +208,45 @@ class EmbeddingGateway:
         elif self.provider == "huggingface":
 
             try:
-                from main import get_shared_embedding_model
-                self._embeddings = get_shared_embedding_model()
-            except Exception:
+                import sys
+                from pathlib import Path
+
+                root_dir = str(Path(__file__).resolve().parents[4])
+                if root_dir not in sys.path:
+                    sys.path.append(root_dir)
+
+                from shared_models import (
+                    SHARED_EMBEDDING_MODEL_NAME,
+                    get_shared_embedding_model,
+                )
+
+                if self.model_name == SHARED_EMBEDDING_MODEL_NAME:
+                    self._embeddings = get_shared_embedding_model()
+                    if self._embeddings is not None:
+                        LOGGER.info(
+                            "Reusing shared embedding model: %s",
+                            self.model_name,
+                        )
+            except Exception as exc:
+                LOGGER.warning(
+                    "Could not load shared embedding model: %s",
+                    exc,
+                )
                 self._embeddings = None
 
             if self._embeddings is None:
-                try:
-                    from langchain_huggingface import (
-                        HuggingFaceEmbeddings,
-                    )
+                LOGGER.warning(
+                    "Falling back to loading dedicated HuggingFaceEmbeddings: %s",
+                    self.model_name,
+                )
+                from langchain_huggingface import (
+                    HuggingFaceEmbeddings,
+                )
 
-                    self._embeddings = HuggingFaceEmbeddings(
-                        model_name=self.model_name
-                    )
-                except Exception:
-                    self._embeddings = None
+                self._embeddings = HuggingFaceEmbeddings(
+                    model_name=self.model_name,
+                    encode_kwargs={"normalize_embeddings": True},
+                )
 
         elif self.provider == "google":
 
