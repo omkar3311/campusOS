@@ -23,22 +23,42 @@
   const form = document.querySelector('#authForm');
   const roleInput = document.querySelector('#role');
   const modeInput = document.querySelector('#mode');
-  const modeSelector = document.querySelector('#modeBoxes');
   const submitButton = document.querySelector('#submitBtn span');
+  const hodFooter = document.querySelector('#hodAuthFooter');
+  const hodToSignup = document.querySelector('#hodToSignup');
   const groups = { student: document.querySelector('#studentFields'), teacher: document.querySelector('#teacherFields'), hodLogin: document.querySelector('#hodLoginFields'), hodSignup: document.querySelector('#hodSignupFields') };
   const labels = { student: 'Continue to Dashboard', teacher: 'Continue to Dashboard', hodLogin: 'Login', hodSignup: 'Create College Access' };
   const applyForm = () => {
     const role = roleInput.value, mode = modeInput.value;
     Object.values(groups).forEach(group => { group.classList.add('is-hidden'); group.querySelectorAll('input').forEach(input => input.required = false); });
     const activeKey = role === 'student' ? 'student' : role === 'teacher' ? 'teacher' : mode === 'signup' ? 'hodSignup' : 'hodLogin';
-    const active = groups[activeKey]; active.classList.remove('is-hidden'); active.querySelectorAll('input').forEach(input => input.required = true);
-    submitButton.textContent = labels[activeKey];
-    modeSelector.classList.toggle('is-visible', role === 'hod');
+    const active = groups[activeKey];
+    if (active) {
+      active.classList.remove('is-hidden');
+      active.querySelectorAll('input').forEach(input => input.required = true);
+    }
+    submitButton.textContent = labels[activeKey] || 'Continue';
+
+    if (hodFooter) {
+      const showFooter = role === 'hod' && mode !== 'signup';
+      hodFooter.classList.toggle('is-hidden', !showFooter);
+      hodFooter.style.display = showFooter ? 'block' : 'none';
+    }
+
     document.querySelectorAll('[data-role]').forEach(button => { const selected = button.dataset.role === role; button.classList.toggle('is-active', selected); button.setAttribute('aria-selected', String(selected)); });
-    document.querySelectorAll('[data-mode]').forEach(button => button.classList.toggle('is-active', button.dataset.mode === mode));
   };
-  document.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => { roleInput.value = button.dataset.role; if (button.dataset.role !== 'hod') modeInput.value = 'login'; applyForm(); }));
-  document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => { modeInput.value = button.dataset.mode; applyForm(); }));
+  document.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => {
+    roleInput.value = button.dataset.role;
+    modeInput.value = 'login';
+    applyForm();
+  }));
+  if (hodToSignup) {
+    hodToSignup.addEventListener('click', (e) => {
+      e.preventDefault();
+      modeInput.value = 'signup';
+      applyForm();
+    });
+  }
   document.querySelectorAll('.notice button').forEach(button => button.addEventListener('click', () => button.parentElement.remove()));
   form.addEventListener('submit', event => { if (!form.checkValidity()) { event.preventDefault(); form.reportValidity(); return; } document.querySelector('.submit-button').classList.add('is-loading'); });
   const card = document.querySelector('[data-tilt]');
