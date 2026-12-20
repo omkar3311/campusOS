@@ -60,20 +60,6 @@
       <!-- Story Navigation Chapters (Removed for clean header layout) -->
 
       <div class="header-right-actions">
-        <!-- Web Audio Synthesizer Toggle -->
-        <button type="button" class="audio-toggle-btn" id="audioToggleBtn" title="Toggle Cybernetic Audio Atmosphere">
-          <div class="equalizer-bars">
-            <span class="eq-bar bar-1"></span>
-            <span class="eq-bar bar-2"></span>
-            <span class="eq-bar bar-3"></span>
-          </div>
-          <span class="audio-label" id="audioLabel">AUDIO: OFF</span>
-        </button>
-
-        <a href="/agent/campus/" class="live-telemetry-badge" title="Public Virtual Desk">
-          <span class="pulse-beacon"></span>
-          <span class="badge-label">Live Campus AI</span>
-        </a>
         <a href="/login" class="portal-cta-btn">
           <span>Portal Access</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
@@ -251,86 +237,92 @@
     </section>
 
     <!-- ================================================================= -->
-    <!-- 2. THE PROBLEM / BEFORE CAMPUSOS: THE DISCONNECTED CAMPUS -->
+    <!-- 2. ARCHITECTURE COMPARISON MATRIX                                -->
     <!-- ================================================================= -->
     <section class="section-manifesto" id="problem">
       <div class="manifesto-inner-wrap">
-        <div class="manifesto-grid">
-          
-          <div class="manifesto-col before-col">
-            <div class="col-kicker">BEFORE CAMPUSOS</div>
-            <h3 class="col-title">The Fragmented Campus</h3>
-            <p class="col-sub">Traditional universities run on 8+ disconnected tools, creating administrative friction, manual errors, and lost student potential.</p>
-            
-            <div class="chaos-nodes-cluster">
-              <div class="chaos-node">
-                <span class="cn-icon">✕</span>
-                <div>
-                  <strong>Manual Attendance Sheets</strong>
-                  <span>15 minutes lost per lecture marked on paper rolls</span>
-                </div>
-              </div>
-              <div class="chaos-node">
-                <span class="cn-icon">✕</span>
-                <div>
-                  <strong>One-Size-Fits-All Lectures</strong>
-                  <span>Students falling behind with zero personalized feedback</span>
-                </div>
-              </div>
-              <div class="chaos-node">
-                <span class="cn-icon">✕</span>
-                <div>
-                  <strong>62% Average ATS Resume Score</strong>
-                  <span>Lack of keyword alignment causing 80% automated rejections</span>
-                </div>
-              </div>
-              <div class="chaos-node">
-                <span class="cn-icon">✕</span>
-                <div>
-                  <strong>Overwhelmed Inquiry Desks</strong>
-                  <span>Long physical queues for routine bonafides and circulars</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="manifesto-col after-col">
-            <div class="col-kicker text-cyan">WITH CAMPUSOS</div>
-            <h3 class="col-title">The Autonomous Campus</h3>
-            <p class="col-sub">Four specialized agents communicate via a high-speed telemetry bus, creating an uninterrupted ecosystem from day one to placement.</p>
-            
-            <div class="harmony-nodes-cluster">
-              <div class="harmony-node">
-                <span class="hn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
-                <div>
-                  <strong>0.3s Touchless Face Telemetry</strong>
-                  <span>Passive verification with zero lecture disruption</span>
-                </div>
-              </div>
-              <div class="harmony-node">
-                <span class="hn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
-                <div>
-                  <strong>Cognitive Concept Synthesis</strong>
-                  <span>Real-time dynamic analogies &amp; personalized roadmaps</span>
-                </div>
-              </div>
-              <div class="harmony-node">
-                <span class="hn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
-                <div>
-                  <strong>96.4% ATS Placement Readiness</strong>
-                  <span>Auto-formatted resumes with certified course achievements</span>
-                </div>
-              </div>
-              <div class="harmony-node">
-                <span class="hn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
-                <div>
-                  <strong>24/7 AI Desk &amp; Instant Bonafides</strong>
-                  <span>Zero-wait automated document issuance &amp; regulation answers</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
+        <div class="comparison-table-card">
+          <table class="neat-comparison-table">
+            <caption class="sr-only">CampusOS comparison: Traditional campus vs CampusOS across attendance, learning, placement, and support</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="col-area">Area</th>
+                <th scope="col" class="col-legacy">
+                  <div class="th-title-row">
+                    <span class="status-dot dot-legacy" aria-hidden="true"></span>
+                    <strong class="th-main-title">Traditional campus</strong>
+                  </div>
+                  <span class="th-subtitle">Manual and disconnected</span>
+                </th>
+                <th scope="col" class="col-modern">
+                  <div class="th-title-row">
+                    <span class="status-dot dot-modern" aria-hidden="true"></span>
+                    <strong class="th-main-title">CampusOS</strong>
+                    <span class="modern-badge">AUTOMATED</span>
+                  </div>
+                  <span class="th-subtitle">Connected and automated</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" class="cell-area">
+                  <span class="area-badge">01</span>
+                  <span class="area-name">Attendance</span>
+                </th>
+                <td class="cell-legacy">
+                  <div class="metric-bad">15 min lost</div>
+                  <div class="metric-desc">Paper sheets</div>
+                </td>
+                <td class="cell-modern">
+                  <div class="metric-good">0.3 sec</div>
+                  <div class="metric-desc">Face verification</div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" class="cell-area">
+                  <span class="area-badge">02</span>
+                  <span class="area-name">Learning</span>
+                </th>
+                <td class="cell-legacy">
+                  <div class="metric-bad">Not adaptive</div>
+                  <div class="metric-desc">Standard lessons</div>
+                </td>
+                <td class="cell-modern">
+                  <div class="metric-good">Personalized</div>
+                  <div class="metric-desc">Adaptive learning</div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" class="cell-area">
+                  <span class="area-badge">03</span>
+                  <span class="area-name">Placement</span>
+                </th>
+                <td class="cell-legacy">
+                  <div class="metric-bad">62% ATS score</div>
+                  <div class="metric-desc">Many rejections</div>
+                </td>
+                <td class="cell-modern">
+                  <div class="metric-good">96.4% ATS score</div>
+                  <div class="metric-desc">Role-matched resumes</div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" class="cell-area">
+                  <span class="area-badge">04</span>
+                  <span class="area-name">Support</span>
+                </th>
+                <td class="cell-legacy">
+                  <div class="metric-bad">45 min queue</div>
+                  <div class="metric-desc">Manual requests</div>
+                </td>
+                <td class="cell-modern">
+                  <div class="metric-good">Under 1 sec</div>
+                  <div class="metric-desc">Instant help and documents</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -408,7 +400,7 @@
               <!-- Visual Phase 1: Camera Feed + Interactive Scan Simulation Trigger -->
               <div class="monolith-view-frame view-phase-0 active">
                 <div class="biometric-camera-feed">
-                  <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=700&q=80" alt="Biometric Face Target" class="camera-bg-img">
+                  <img src="https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?auto=format&fit=crop&w=800&q=80" alt="Biometric Face Target" class="camera-bg-img">
                   
                   <div class="biometric-scan-matrix"></div>
                   
