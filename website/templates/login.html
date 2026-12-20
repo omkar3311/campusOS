@@ -47,12 +47,6 @@
         <button type="button" class="role-option" id="hodRole" data-role="hod" role="tab" aria-selected="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 7v14M21 7v14M6 7V3h12v4M9 11h2M9 15h2M13 11h2M13 15h2"></path></svg><span>HOD / Admin</span></button>
       </div>
 
-      <div class="mode-selector" id="modeBoxes" role="tablist" aria-label="Admin access type">
-        <span class="mode-pill" aria-hidden="true"></span>
-        <button type="button" id="loginMode" data-mode="login" role="tab">Login</button>
-        <button type="button" id="signupMode" data-mode="signup" role="tab">Create College</button>
-      </div>
-
       <form method="post" action="/auth" id="authForm" novalidate>
         <input type="hidden" name="role" id="role" value="{{ active_role or 'student' }}">
         <input type="hidden" name="mode" id="mode" value="{{ active_mode or 'login' }}">
@@ -82,6 +76,13 @@
           <label class="field"><span>Create Password</span><input type="password" name="hod_signup_password" autocomplete="new-password" placeholder="Create a password"></label>
         </div>
         <button class="submit-button" type="submit" id="submitBtn"><span>Continue to Dashboard</span><i aria-hidden="true">→</i></button>
+
+        <div id="hodAuthFooter" class="auth-switch-footer is-hidden" style="display: none;">
+          <p id="hodLoginPrompt" class="switch-prompt">
+            <span>Don't have an account?</span>
+            <a href="javascript:void(0)" class="auth-switch-link" id="hodToSignup">Create account</a>
+          </p>
+        </div>
       </form>
       </section>
     </div>
