@@ -226,20 +226,22 @@ class AttendanceService:
 
     def get_attendance(
         self,
-        student_name: str,
-        student_email: str,
-        college_id: int,
-        classroom_id: int,
+        student_name: str = "",
+        student_email: str = "",
+        college_id: int = 0,
+        classroom_id: int = 0,
+        prn: str | None = None,
     ) -> dict:
         """
-        Fetch complete attendance data
-        for a student.
+        Fetch complete attendance data for a single student, matched strictly by PRN
+        (falling back to exact email only when PRN is not supplied).
         """
+        prn_clean = (prn or "").strip()
 
         logger.info(
             "Fetching attendance | "
-            "student=%s | college=%s | classroom=%s",
-            student_name,
+            "prn=%s | college=%s | classroom=%s",
+            prn_clean or "<none>",
             college_id,
             classroom_id,
         )
@@ -275,99 +277,89 @@ class AttendanceService:
             }
 
         # -----------------------------------------
-        # Fetch student (Flexible query)
+        # Fetch student strictly by PRN (or exact email if PRN omitted)
         # -----------------------------------------
         student = None
         try:
-            # 1. Try exact student query
-            response = (
-                self.supabase
-                .table(student_table)
-                .select("student_name,email,prn")
-                .eq("college_id", college_id)
-                .eq("classroom_id", classroom_id)
-                .execute()
-            )
-            all_students = response.data or []
-
-            # Match by email or name case-insensitively
-            for s in all_students:
-                s_name = (s.get("student_name") or "").strip().lower()
-                s_email = (s.get("email") or "").strip().lower()
-                if (student_email and s_email == student_email.strip().lower()) or \
-                   (student_name and s_name == student_name.strip().lower()):
-                    student = s
-                    break
-
-            # Fallback to first student or given details if empty
-            if not student:
-                if all_students:
-                    student = all_students[0]
-                else:
-                    student = {
-                        "student_name": student_name or "Student",
-                        "email": student_email or "student@campus.edu",
-                        "prn": "1234"
-                    }
-
+            if prn_clean:
+                response = (
+                    self.supabase
+                    .table(student_table)
+                    .select("student_name,email,prn")
+                    .eq("college_id", college_id)
+                    .eq("classroom_id", classroom_id)
+                    .eq("prn", prn_clean)
+                    .limit(1)
+                    .execute()
+                )
+                matched = response.data or []
+                if matched:
+                    student = matched[0]
+            elif student_email and student_email.strip():
+                response = (
+                    self.supabase
+                    .table(student_table)
+                    .select("student_name,email,prn")
+                    .eq("college_id", college_id)
+                    .eq("classroom_id", classroom_id)
+                    .eq("email", student_email.strip())
+                    .limit(1)
+                    .execute()
+                )
+                matched = response.data or []
+                if matched:
+                    student = matched[0]
+            else:
+                return {
+                    "success": False,
+                    "message": "Student PRN is required to fetch attendance.",
+                }
         except Exception:
             logger.exception("Failed to fetch student from student_table")
-            student = {
-                "student_name": student_name or "Student",
-                "email": student_email or "student@campus.edu",
-                "prn": "1234"
+            return {
+                "success": False,
+                "message": "Failed to look up student record.",
+            }
+
+        if not student:
+            return {
+                "success": False,
+                "message": (
+                    f"No student found with PRN '{prn_clean}' in this classroom."
+                    if prn_clean
+                    else "No matching student record found in this classroom."
+                ),
+            }
+
+        student_prn = str(student.get("prn") or "").strip()
+        if not student_prn:
+            return {
+                "success": False,
+                "message": "Student record is missing a PRN.",
             }
 
         # -----------------------------------------
-        # Fetch attendance
+        # Fetch attendance strictly by PRN
         # -----------------------------------------
         rows = []
         try:
-            # 1. Query by PRN
-            if student.get("prn"):
-                response = (
-                    self.supabase
-                    .table(attendance_table)
-                    .select("*")
-                    .eq("college_id", college_id)
-                    .eq("classroom_id", classroom_id)
-                    .eq("prn", student["prn"])
-                    .order("attendance_date", desc=True)
-                    .execute()
-                )
-                rows = response.data or []
-
-            # 2. If no rows found by PRN, query by student_name
-            if not rows and student.get("student_name"):
-                response = (
-                    self.supabase
-                    .table(attendance_table)
-                    .select("*")
-                    .eq("college_id", college_id)
-                    .eq("classroom_id", classroom_id)
-                    .ilike("student_name", student["student_name"].strip())
-                    .order("attendance_date", desc=True)
-                    .execute()
-                )
-                rows = response.data or []
-
-            # 3. Fallback: If still no rows, fetch general classroom attendance rows
-            if not rows:
-                response = (
-                    self.supabase
-                    .table(attendance_table)
-                    .select("*")
-                    .eq("college_id", college_id)
-                    .eq("classroom_id", classroom_id)
-                    .order("attendance_date", desc=True)
-                    .limit(50)
-                    .execute()
-                )
-                rows = response.data or []
-
+            response = (
+                self.supabase
+                .table(attendance_table)
+                .select("*")
+                .eq("college_id", college_id)
+                .eq("classroom_id", classroom_id)
+                .eq("prn", student_prn)
+                .order("attendance_date", desc=True)
+                .execute()
+            )
+            rows = response.data or []
         except Exception:
             logger.exception("Failed to fetch attendance rows")
-            rows = []
+            return {
+                "success": False,
+                "message": "Failed to fetch attendance records.",
+            }
 
         # -----------------------------------------
         # Process attendance
