@@ -1,0 +1,45 @@
+# Unified CampusOS Platform Requirements
+# Install with: pip install -r requirements.txt
+# For CPU-only PyTorch (smaller Docker image), install torch from the CPU index first:
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch
+
+# Web Framework & Server
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+python-dotenv
+
+# Database & Auth
+supabase
+bcrypt
+PyJWT
+
+# LLM Providers & Orchestration
+groq
+langchain>=1.3.15
+langchain-core>=1.5.4
+langchain-community>=0.4.2
+langchain-text-splitters>=1.1.2
+langchain-chroma>=1.1.0
+langchain-groq>=1.1.3
+langchain-google-genai
+langchain-huggingface>=1.2.2
+langchain-openai
+langgraph
+langgraph-checkpoint
+
+# Vector Store & Shared ML Models
+chromadb>=1.5.9
+sentence-transformers>=5.7.0
+huggingface-hub>=1.27.0
+onnxruntime==1.23.2
+
+# Document Loading & Processing
+PyMuPDF>=1.28.2
+pypdf
+docx2txt
+
+# Resume Agent Web Tools
+tavily-python
+apify-client
