@@ -1,7 +1,8 @@
 # pyrefly: ignore [missing-import]
 from fastapi import FastAPI, Request, HTTPException, Form, UploadFile, File, Response, Depends
 # pyrefly: ignore [missing-import]
-from fastapi.responses import StreamingResponse, RedirectResponse
+from fastapi.responses import StreamingResponse, RedirectResponse, JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 # pyrefly: ignore [missing-import]
 from fastapi.staticfiles import StaticFiles
 # pyrefly: ignore [missing-import]
@@ -15,8 +16,10 @@ import os
 import sys
 import csv
 import io
+import time
 import types
 import importlib.util
+from collections import defaultdict, deque
 from urllib.parse import quote
 from pathlib import Path
 from dotenv import load_dotenv
@@ -74,6 +77,28 @@ from utils import (
 app = FastAPI(title="CampusOS Platform", description="Unified Campus Operating System with AI Agents")
 app.include_router(router)
 
+_allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "").strip()
+_allowed_origins = (
+    [origin.strip() for origin in _allowed_origins_env.split(",") if origin.strip()]
+    if _allowed_origins_env
+    else []
+)
+if _allowed_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_allowed_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+
+def _public_base_url(request: Request) -> str:
+    configured = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
+    if configured:
+        return configured
+    return str(request.base_url).rstrip("/")
+
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
@@ -96,6 +121,9 @@ templates.TemplateResponse = _safe_template_response
 BASE_DIR = Path(__file__).resolve().parent
 CAMPUS_ROOT = BASE_DIR.parent
 
+MOUNTED_AGENTS: dict[str, dict] = {}
+
+
 def _mount_agent_apps(main_app: FastAPI):
     # 1. Attendance Agent
     try:
@@ -110,8 +138,10 @@ def _mount_agent_apps(main_app: FastAPI):
         spec.loader.exec_module(att_mod)
         main_app.mount("/agent/attendance", att_mod.app)
         main_app.mount("/attendance-agent", att_mod.app)
+        MOUNTED_AGENTS["attendance"] = {"mounted": True, "path": "/agent/attendance"}
         print("✅ Mounted Attendance Agent at /agent/attendance")
     except Exception as e:
+        MOUNTED_AGENTS["attendance"] = {"mounted": False, "error": str(e)}
         print(f"⚠️ Failed to mount Attendance Agent: {e}")
 
     # 2. Career / Resume Agent (ResumeIQ)
@@ -128,8 +158,10 @@ def _mount_agent_apps(main_app: FastAPI):
         main_app.mount("/agent/career", res_mod.app)
         main_app.mount("/agent/resume", res_mod.app)
         main_app.mount("/career-agent", res_mod.app)
+        MOUNTED_AGENTS["resume"] = {"mounted": True, "path": "/agent/career"}
         print("✅ Mounted Career/Resume Agent at /agent/career and /agent/resume")
     except Exception as e:
+        MOUNTED_AGENTS["resume"] = {"mounted": False, "error": str(e)}
         print(f"⚠️ Failed to mount Career/Resume Agent: {e}")
 
     # 3. Study / Learning Agent
@@ -146,8 +178,10 @@ def _mount_agent_apps(main_app: FastAPI):
         main_app.mount("/agent/study", stu_mod.app)
         main_app.mount("/agent/learning", stu_mod.app)
         main_app.mount("/study-agent", stu_mod.app)
+        MOUNTED_AGENTS["study"] = {"mounted": True, "path": "/agent/study"}
         print("✅ Mounted Study/Learning Agent at /agent/study and /agent/learning")
     except Exception as e:
+        MOUNTED_AGENTS["study"] = {"mounted": False, "error": str(e)}
         print(f"⚠️ Failed to mount Study Agent: {e}")
 
     # 4. Campus / Helpdesk Agent
@@ -181,11 +215,96 @@ def _mount_agent_apps(main_app: FastAPI):
         main_app.mount("/agent/campus", help_mod.app)
         main_app.mount("/agent/helpdesk", help_mod.app)
         main_app.mount("/helpdesk-agent", help_mod.app)
+        MOUNTED_AGENTS["helpdesk"] = {"mounted": True, "path": "/agent/campus"}
         print("✅ Mounted Campus/Helpdesk Agent at /agent/campus and /agent/helpdesk")
     except Exception as e:
+        MOUNTED_AGENTS["helpdesk"] = {"mounted": False, "error": str(e)}
         print(f"⚠️ Failed to mount Helpdesk Agent: {e}")
 
 _mount_agent_apps(app)
+
+
+# Health & Readiness Endpoints
+@app.get("/health")
+def health_check():
+    return {
+        "status": "ok",
+        "service": "campusos",
+        "agents": MOUNTED_AGENTS,
+    }
+
+
+@app.get("/ready")
+def readiness_check():
+    all_mounted = bool(MOUNTED_AGENTS) and all(
+        info.get("mounted") for info in MOUNTED_AGENTS.values()
+    )
+    shared_root = str(CAMPUS_ROOT)
+    if shared_root not in sys.path:
+        sys.path.append(shared_root)
+    embedding_loaded = False
+    cross_encoder_loaded = False
+    try:
+        import shared_models
+        embedding_loaded = shared_models.SHARED_EMBEDDING_MODEL is not None
+        cross_encoder_loaded = shared_models.SHARED_CROSS_ENCODER_MODEL is not None
+    except Exception:
+        pass
+    payload = {
+        "status": "ready" if all_mounted else "degraded",
+        "agents": MOUNTED_AGENTS,
+        "shared_models": {
+            "embedding_loaded": embedding_loaded,
+            "cross_encoder_loaded": cross_encoder_loaded,
+        },
+    }
+    return JSONResponse(status_code=200 if all_mounted else 503, content=payload)
+
+
+# Lightweight sliding-window rate limiter for auth and LLM/upload endpoints
+_RATE_LIMIT_ENABLED = os.getenv("RATE_LIMIT_ENABLED", "true").strip().lower() in {"1", "true", "yes"}
+_RATE_LIMIT_AUTH_PER_MIN = int(os.getenv("RATE_LIMIT_AUTH_PER_MIN", "20"))
+_RATE_LIMIT_API_PER_MIN = int(os.getenv("RATE_LIMIT_API_PER_MIN", "60"))
+_rate_buckets: dict[tuple[str, str], deque] = defaultdict(deque)
+
+
+@app.middleware("http")
+async def rate_limit_middleware(request: Request, call_next):
+    if not _RATE_LIMIT_ENABLED or request.method != "POST":
+        return await call_next(request)
+
+    path = request.url.path
+    if path == "/auth" or path.startswith("/teacher/invite/") or path.startswith("/student/invite/"):
+        bucket_name = "auth"
+        limit = _RATE_LIMIT_AUTH_PER_MIN
+    elif (
+        path == "/chat/groq"
+        or "/api/chat" in path
+        or "/api/upload" in path
+        or "/api/documents/upload" in path
+    ):
+        bucket_name = "api"
+        limit = _RATE_LIMIT_API_PER_MIN
+    else:
+        return await call_next(request)
+
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    now = time.monotonic()
+    key = (bucket_name, client_ip)
+    bucket = _rate_buckets[key]
+    while bucket and now - bucket[0] > 60.0:
+        bucket.popleft()
+    if len(bucket) >= limit:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Too many requests. Please slow down and try again shortly."},
+            headers={"Retry-After": "60"},
+        )
+    bucket.append(now)
+    return await call_next(request)
 
 
 # Authentication Protection Middleware for the 3 Main AI Agents
@@ -204,11 +323,8 @@ async def auth_agent_protection_middleware(request: Request, call_next):
         "/agent/attendance", "/attendance-agent"
     ]
     if any(path == p or path.startswith(p + "/") for p in protected_agent_prefixes):
-        user = get_current_user_from_request(request) or CURRENT_USER
-        has_auth = bool(user and user.get("role"))
-        # Allow query-param fallback if explicitly passed with user details
-        has_query_auth = bool(request.query_params.get("role") or request.query_params.get("prn"))
-        if not has_auth and not has_query_auth:
+        user = get_current_user_from_request(request)
+        if not (user and user.get("role")):
             dest = quote(str(request.url.path) + ("?" + str(request.url.query) if request.url.query else ""))
             return RedirectResponse(url=f"/login?redirect={dest}", status_code=303)
 
@@ -266,49 +382,6 @@ def redirect_helpdesk_no_slash(request: Request):
 
 
 
-CURRENT_COLLEGE = {
-    "id": None,
-    "college_name": None,
-    "creator": None,
-    "creator_email": None
-}
-
-CURRENT_STUDENT = {
-    "name": None,
-    "email": None,
-    "college_id": None,
-    "classroom_id": None
-}
-
-CURRENT_USER = {
-    "name": None,
-    "email": None,
-    "role": None,   
-    "college_id": None
-}
-
-
-def reset_current_student():
-    CURRENT_STUDENT["name"] = None
-    CURRENT_STUDENT["email"] = None
-    CURRENT_STUDENT["college_id"] = None
-    CURRENT_STUDENT["classroom_id"] = None
-
-
-def reset_current_user():
-    CURRENT_USER["name"] = None
-    CURRENT_USER["email"] = None
-    CURRENT_USER["role"] = None
-    CURRENT_USER["college_id"] = None
-
-
-def reset_current_college():
-    CURRENT_COLLEGE["id"] = None
-    CURRENT_COLLEGE["college_name"] = None
-    CURRENT_COLLEGE["creator"] = None
-    CURRENT_COLLEGE["creator_email"] = None
-
-
 @app.get("/")
 @app.get("/home")
 @app.get("/story")
@@ -342,9 +415,6 @@ def landing(request: Request):
 
 @app.get("/logout")
 def logout(request: Request, response: Response):
-    reset_current_student()
-    reset_current_user()
-    reset_current_college()
     res = RedirectResponse(url="/", status_code=303)
     clear_auth_cookie(res)
     return res
@@ -400,13 +470,6 @@ def auth_action(
                 }
             )
 
-        reset_current_user()
-
-        CURRENT_STUDENT["name"] = student_name.strip()
-        CURRENT_STUDENT["email"] = student_email.strip()
-        CURRENT_STUDENT["college_id"] = int(student_college_id)
-        CURRENT_STUDENT["classroom_id"] = int(student_classroom_id)
-
         token = create_access_token({
             "sub": str(result.get("prn") or student_email.strip()),
             "name": student_name.strip(),
@@ -442,18 +505,6 @@ def auth_action(
                 }
             )
 
-        reset_current_student()
-
-        CURRENT_USER["name"] = teacher_name.strip()
-        CURRENT_USER["email"] = teacher_email.strip()
-        CURRENT_USER["role"] = "teacher"
-        CURRENT_USER["college_id"] = result["college_id"]
-
-        CURRENT_COLLEGE["id"] = result["college_id"]
-        CURRENT_COLLEGE["college_name"] = "College"
-        CURRENT_COLLEGE["creator"] = teacher_name.strip()
-        CURRENT_COLLEGE["creator_email"] = teacher_email.strip()
-
         token = create_access_token({
             "sub": teacher_email.strip(),
             "name": teacher_name.strip(),
@@ -486,18 +537,6 @@ def auth_action(
                     "active_mode": "login",
                 }
             )
-
-        reset_current_student()
-
-        CURRENT_USER["name"] = hod_login_name.strip()
-        CURRENT_USER["email"] = hod_login_email.strip()
-        CURRENT_USER["role"] = "hod"
-        CURRENT_USER["college_id"] = result["id"]
-
-        CURRENT_COLLEGE["id"] = result["id"]
-        CURRENT_COLLEGE["college_name"] = result["college_name"]
-        CURRENT_COLLEGE["creator"] = result["creator"]
-        CURRENT_COLLEGE["creator_email"] = result["creator_email"]
 
         token = create_access_token({
             "sub": hod_login_email.strip(),
@@ -623,13 +662,6 @@ async def teacher_invite_signup(
                     _supabase.table("teachers").update({"img_url": img_url}).eq("id", teacher_id).execute()
         except Exception as e:
             print("Teacher image upload error (non-fatal):", e)
-
-    reset_current_student()
-
-    CURRENT_USER["name"] = teacher_name.strip()
-    CURRENT_USER["email"] = teacher_email.strip()
-    CURRENT_USER["role"] = "teacher"
-    CURRENT_USER["college_id"] = int(college_id)
 
     if not college:
         return templates.TemplateResponse(
@@ -786,10 +818,7 @@ def student_invite_login(
 def student_dashboard(request: Request):
     user = get_current_user_from_request(request)
     if not user:
-        if CURRENT_STUDENT.get("name") and CURRENT_STUDENT.get("college_id") is not None:
-            user = {**CURRENT_STUDENT, "role": "student"}
-        else:
-            return RedirectResponse(url="/login", status_code=303)
+        return RedirectResponse(url="/login", status_code=303)
 
     student_name = user.get("name") or user.get("student_name")
     student_email = user.get("email") or user.get("student_email")
@@ -935,12 +964,7 @@ def student_dashboard(request: Request):
 def dashboard(request: Request):
     user = get_current_user_from_request(request)
     if not user:
-        if CURRENT_USER.get("college_id") and CURRENT_USER.get("role"):
-            user = CURRENT_USER
-        elif CURRENT_STUDENT.get("college_id"):
-            user = {**CURRENT_STUDENT, "role": "student"}
-        else:
-            return RedirectResponse(url="/login", status_code=303)
+        return RedirectResponse(url="/login", status_code=303)
 
     if user.get("role") == "student":
         return RedirectResponse(url="/student/dashboard", status_code=303)
@@ -949,7 +973,7 @@ def dashboard(request: Request):
         return RedirectResponse(url="/login", status_code=303)
 
     college_id = user["college_id"]
-    college = get_college_by_id(college_id) or CURRENT_COLLEGE
+    college = get_college_by_id(college_id) or {}
     classrooms = get_classrooms_by_college(college_id)
     teachers = get_teachers_by_college(college_id) if user.get("role") == "hod" else []
 
@@ -1113,7 +1137,7 @@ def dashboard(request: Request):
 
 @app.get("/staff")
 def staff_dashboard(request: Request):
-    user = get_current_user_from_request(request) or CURRENT_USER
+    user = get_current_user_from_request(request)
     if not user or not user.get("college_id"):
         return RedirectResponse(url="/login", status_code=303)
     if user.get("role") != "hod":
@@ -1121,9 +1145,9 @@ def staff_dashboard(request: Request):
             return RedirectResponse(url="/dashboard", status_code=303)
         return RedirectResponse(url="/student/dashboard", status_code=303)
 
-    college = get_college_by_id(user["college_id"]) or CURRENT_COLLEGE
+    college = get_college_by_id(user["college_id"]) or {}
     teachers = get_teachers_by_college(user["college_id"])
-    teacher_invite_link = f"http://127.0.0.1:8000/teacher/invite/{user['college_id']}"
+    teacher_invite_link = f"{_public_base_url(request)}/teacher/invite/{user['college_id']}"
 
     return templates.TemplateResponse(
         "staff_dashboard.html",
@@ -1147,7 +1171,7 @@ def set_defaulter(
     classroom_id: int,
     defaulter: int = Form(...)
 ):
-    user = get_current_user_from_request(request) or CURRENT_USER
+    user = get_current_user_from_request(request)
     if not user or user.get("role") not in ["teacher", "hod"]:
         raise HTTPException(status_code=403, detail="Unauthorized")
 
@@ -1164,7 +1188,7 @@ def set_teacher(
     classroom_id: int,
     class_teacher: str = Form(...)
 ):
-    user = get_current_user_from_request(request) or CURRENT_USER
+    user = get_current_user_from_request(request)
     if not user or user.get("role") != "hod":
         raise HTTPException(status_code=403, detail="Unauthorized: Only HOD can assign class teachers")
 
@@ -1181,7 +1205,7 @@ def set_teacher(
 
 @app.get("/classroom/{classroom_id}")
 def classroom_dashboard(request: Request, classroom_id: int):
-    user = get_current_user_from_request(request) or CURRENT_USER
+    user = get_current_user_from_request(request)
     if not user or not user.get("college_id") or not user.get("role"):
         return RedirectResponse(url="/login", status_code=303)
 
@@ -1301,10 +1325,10 @@ def classroom_dashboard(request: Request, classroom_id: int):
     if weak_students:
         alerts.append(f"Lowest attendance: {weak_students[0]['name']}")
 
-    base_url = str(request.base_url).rstrip("/")
-    student_join_link = f"http://127.0.0.1:8000/student/invite/{user['college_id']}/{classroom['id']}"
+    base_url = _public_base_url(request)
+    student_join_link = f"{base_url}/student/invite/{user['college_id']}/{classroom['id']}"
     teachers = get_teachers_by_college(user["college_id"])
-    college = get_college_by_id(user["college_id"]) or CURRENT_COLLEGE
+    college = get_college_by_id(user["college_id"]) or {}
 
     return templates.TemplateResponse(
         "class_dashboard.html",
@@ -1346,7 +1370,7 @@ async def add_student_web(
     password: str = Form(...),
     image: UploadFile = File(...)
 ):
-    user = get_current_user_from_request(request) or CURRENT_USER
+    user = get_current_user_from_request(request)
     if not user or not user.get("college_id") or user.get("role") not in ["teacher", "hod"]:
         return RedirectResponse(url="/login", status_code=303)
 
@@ -1367,7 +1391,7 @@ async def add_student_web(
     base_url = str(request.base_url).rstrip("/")
     student_join_link = f"{base_url}/student/join?classroom_id={classroom_id}"
     teacher_join_link = f"{base_url}/teacher/join"
-    college = get_college_by_id(user["college_id"]) or CURRENT_COLLEGE
+    college = get_college_by_id(user["college_id"]) or {}
 
     if not student_name or not prn or not email or not password:
         return templates.TemplateResponse(
@@ -1447,7 +1471,7 @@ async def add_student_web(
 
 @app.get("/student/view/{classroom_id}/{prn}")
 def view_student_page(request: Request, classroom_id: int, prn: str):
-    user = get_current_user_from_request(request) or CURRENT_USER
+    user = get_current_user_from_request(request)
     if not user or not user.get("college_id") or not user.get("role"):
         return RedirectResponse(url="/login", status_code=303)
 
@@ -1555,7 +1579,7 @@ def view_student_page(request: Request, classroom_id: int, prn: str):
     )
 
     goal_message = f"Needs {safe_slots_needed} more present slots for safe zone."
-    college = get_college_by_id(user["college_id"]) or CURRENT_COLLEGE
+    college = get_college_by_id(user["college_id"]) or {}
 
     return templates.TemplateResponse(
         "student.html",
@@ -1598,7 +1622,7 @@ async def update_attendance(
     slot_label: str = Form(...),
     new_status: str = Form(...)
 ):
-    user = get_current_user_from_request(request) or CURRENT_USER
+    user = get_current_user_from_request(request)
     if not user or user.get("role") not in ["teacher", "hod"]:
         raise HTTPException(status_code=403, detail="Unauthorized")
 
@@ -1619,7 +1643,7 @@ async def update_attendance(
 
 @app.get("/classroom/{classroom_id}/export/csv")
 def export_classroom_csv(request: Request, classroom_id: int):
-    user = get_current_user_from_request(request) or CURRENT_USER
+    user = get_current_user_from_request(request)
     if not user or not user.get("college_id") or user.get("role") not in ["teacher", "hod"]:
         return RedirectResponse(url="/login", status_code=303)
 
@@ -1696,7 +1720,21 @@ def export_classroom_csv(request: Request, classroom_id: int):
     
 load_dotenv()
 
-groq = Groq(api_key=os.getenv("API_KEY"))
+_groq_client = None
+
+
+def _get_groq_client():
+    global _groq_client
+    if _groq_client is None:
+        api_key = (
+            os.getenv("GROQ_API_KEY")
+            or os.getenv("API_KEY")
+            or os.getenv("GROQ_API_KEY0")
+        )
+        if not api_key:
+            return None
+        _groq_client = Groq(api_key=api_key)
+    return _groq_client
 
 class ChatRequest(BaseModel):
     query: str
@@ -1716,6 +1754,15 @@ def chat_groq(request: ChatRequest):
     context = "\n".join(contexts)
 
     model_name = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+    groq = _get_groq_client()
+    if groq is None:
+        return {
+            "answer": (
+                f"I found the relevant information in the CampusOS guide:\n\n{context[:600]}"
+                if context
+                else "Assistant LLM is not configured. Please set GROQ_API_KEY."
+            )
+        }
     try:
         response = groq.chat.completions.create(
             model=model_name,
@@ -1765,5 +1812,7 @@ def reset(session_id: str):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    port = int(os.getenv("PORT", "8000"))
+    reload_enabled = os.getenv("RELOAD", "false").strip().lower() in {"1", "true", "yes"}
+    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=reload_enabled)
 

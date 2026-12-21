@@ -93,7 +93,6 @@ def student_login(name: str, email: str, password: str, college_id, classroom_id
         user = data[0]
 
         if check_password(password, user["password"]):
-            print(user)
             return user
 
         return None
@@ -160,7 +159,6 @@ def hod_login(name: str, college_name: str, email: str, password: str):
         user = data[0]
 
         if check_password(password, user["password"]):
-            print(user)
             return user
 
         return None
@@ -1001,18 +999,43 @@ def chunk_text(file_name, chunk_size=250, overlap=50):
     return chunks
 
 
+_SESSION_TTL_SECONDS = int(os.getenv("SESSION_TTL_SECONDS", "3600"))
+_MAX_IN_MEMORY_SESSIONS = int(os.getenv("MAX_IN_MEMORY_SESSIONS", "200"))
+_session_last_access = {}
+
+
+def _evict_stale_sessions():
+    import time
+    now = time.monotonic()
+    stale = [
+        sid for sid, ts in _session_last_access.items()
+        if now - ts > _SESSION_TTL_SECONDS
+    ]
+    for sid in stale:
+        session_collections.pop(sid, None)
+        _session_last_access.pop(sid, None)
+    while len(session_collections) > _MAX_IN_MEMORY_SESSIONS and _session_last_access:
+        oldest_sid = min(_session_last_access, key=_session_last_access.get)
+        session_collections.pop(oldest_sid, None)
+        _session_last_access.pop(oldest_sid, None)
+
+
 def get_collection(session_id):
+    import time
+    _evict_stale_sessions()
     if session_id not in session_collections:
         client = chromadb.Client()
         session_collections[session_id] = client.create_collection(
-            name=f"text_chunks_{session_id}"
+            name=f"text_chunks_{session_id}",
+            metadata={"hnsw:space": "cosine"},
         )
+    _session_last_access[session_id] = time.monotonic()
     return session_collections[session_id]
 
 
 def reset_session(session_id):
-    if session_id in session_collections:
-        del session_collections[session_id]
+    session_collections.pop(session_id, None)
+    _session_last_access.pop(session_id, None)
 
 
 def add_collection(file_name, session_id):
@@ -1030,7 +1053,7 @@ def add_collection(file_name, session_id):
     )
 
 
-def search(file_name, query, session_id, top_k=3, threshold=0.6):
+def search(file_name, query, session_id, top_k=3, threshold=0.35):
 
     collection = get_collection(session_id)
 

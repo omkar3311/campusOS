@@ -1,14 +1,39 @@
 import os
 import datetime
+import secrets
+import warnings
 from typing import Optional, List, Dict, Any
 import jwt
 from fastapi import Request, HTTPException, Depends
 from fastapi.responses import RedirectResponse, Response
 
-JWT_SECRET = os.getenv("JWT_SECRET", "campusos_jwt_super_secret_signing_key_2026_x99_sec")
+_APP_ENV = os.getenv("APP_ENV", os.getenv("ENV", "development")).strip().lower()
+_IS_PRODUCTION = _APP_ENV in {"prod", "production"}
+
+JWT_SECRET = os.getenv("JWT_SECRET", "").strip()
+if not JWT_SECRET:
+    if _IS_PRODUCTION:
+        raise RuntimeError(
+            "JWT_SECRET environment variable must be set when APP_ENV/ENV=production."
+        )
+    JWT_SECRET = secrets.token_urlsafe(48)
+    warnings.warn(
+        "JWT_SECRET is not set; using an ephemeral random secret for this process. "
+        "Set JWT_SECRET in your environment before deploying.",
+        RuntimeWarning,
+        stacklevel=2,
+    )
+
+_cookie_secure_env = os.getenv("COOKIE_SECURE", "").strip().lower()
+COOKIE_SECURE = (
+    _cookie_secure_env in {"1", "true", "yes"}
+    if _cookie_secure_env
+    else _IS_PRODUCTION
+)
+
 JWT_ALGORITHM = "HS256"
 JWT_COOKIE_NAME = "campusos_token"
-JWT_EXPIRATION_DAYS = 7
+JWT_EXPIRATION_DAYS = int(os.getenv("JWT_EXPIRATION_DAYS", "7"))
 
 # Role Hierarchy levels: hod (3) > teacher (2) > student (1)
 ROLE_LEVELS = {
@@ -58,7 +83,7 @@ def set_auth_cookie(response: Response, token: str):
         max_age=60 * 60 * 24 * JWT_EXPIRATION_DAYS,
         expires=60 * 60 * 24 * JWT_EXPIRATION_DAYS,
         samesite="lax",
-        secure=False,  # Set to True for HTTPS in production
+        secure=COOKIE_SECURE,
         path="/"
     )
 
@@ -69,7 +94,8 @@ def clear_auth_cookie(response: Response):
         key=JWT_COOKIE_NAME,
         path="/",
         httponly=True,
-        samesite="lax"
+        samesite="lax",
+        secure=COOKIE_SECURE,
     )
 
 

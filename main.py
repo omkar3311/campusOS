@@ -53,20 +53,24 @@ if __name__ == "__main__":
         print("     ./website/.venv/bin/python main.py")
         sys.exit(1)
 
+    port = int(os.getenv("PORT", "8000"))
+    host = os.getenv("HOST", "0.0.0.0")
+    reload_enabled = os.getenv("RELOAD", "false").strip().lower() in {"1", "true", "yes"}
+
     print("=" * 60)
     print("🎓 Starting CampusOS Platform from Root")
-    print("   🌐 Dashboard: http://localhost:8000")
-    print("   📚 Study Agent: http://localhost:8000/agent/study")
-    print("   💼 Resume Agent: http://localhost:8000/agent/career")
-    print("   📊 Attendance Agent: http://localhost:8000/agent/attendance")
-    print("   💬 Campus Helpdesk: http://localhost:8000/agent/campus")
+    print(f"   🌐 Server: http://{host}:{port}")
+    print("   ❤️  Health: /health | Readiness: /ready")
+    print("   📚 Study Agent: /agent/study")
+    print("   💼 Resume Agent: /agent/career")
+    print("   📊 Attendance Agent: /agent/attendance")
+    print("   💬 Campus Helpdesk: /agent/campus")
     print("=" * 60)
 
     uvicorn.run(
         app,
-        host="0.0.0.0",
-        port=8000,
-        reload=False,
-        # reload_dirs=[str(ROOT_DIR)]
-        
+        host=host,
+        port=port,
+        reload=reload_enabled,
+        workers=1,
     )

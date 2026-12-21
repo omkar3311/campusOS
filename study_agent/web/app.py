@@ -47,10 +47,26 @@ TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
-# Global pipeline instance per user session
+# Global pipeline instance per user session (TTL/size bounded)
 rag_pipeline: Optional[RAGPipeline] = None
 USER_PIPELINES: Dict[str, RAGPipeline] = {}
+_PIPELINE_LAST_ACCESS: Dict[str, float] = {}
+_SESSION_TTL_SECONDS = int(os.getenv("SESSION_TTL_SECONDS", "3600"))
+_MAX_PIPELINES = int(os.getenv("MAX_IN_MEMORY_SESSIONS", "100"))
+_MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_SIZE_MB", "20")) * 1024 * 1024
 BOOT_ID = f"study-agent-boot-{int(time() * 1000)}"
+
+
+def _evict_stale_pipelines() -> None:
+    now = time()
+    stale = [k for k, ts in _PIPELINE_LAST_ACCESS.items() if now - ts > _SESSION_TTL_SECONDS]
+    for k in stale:
+        USER_PIPELINES.pop(k, None)
+        _PIPELINE_LAST_ACCESS.pop(k, None)
+    while len(USER_PIPELINES) > _MAX_PIPELINES and _PIPELINE_LAST_ACCESS:
+        oldest = min(_PIPELINE_LAST_ACCESS, key=_PIPELINE_LAST_ACCESS.get)
+        USER_PIPELINES.pop(oldest, None)
+        _PIPELINE_LAST_ACCESS.pop(oldest, None)
 
 
 def clear_all_user_sessions() -> None:
@@ -105,8 +121,10 @@ def get_user_session_paths(request: Optional[Request] = None) -> Dict[str, Path]
 
 def get_pipeline(request: Optional[Request] = None) -> RAGPipeline:
     global rag_pipeline
+    _evict_stale_pipelines()
     session_key = resolve_session_key(request)
     if session_key in USER_PIPELINES:
+        _PIPELINE_LAST_ACCESS[session_key] = time()
         return USER_PIPELINES[session_key]
 
     user_paths = get_user_session_paths(request)
@@ -115,6 +133,7 @@ def get_pipeline(request: Optional[Request] = None) -> RAGPipeline:
     try:
         LOGGER.info("Lazy initializing per-user RAG Pipeline for %s", session_key)
         USER_PIPELINES[session_key] = RAGPipeline()
+        _PIPELINE_LAST_ACCESS[session_key] = time()
         LOGGER.info("RAG Pipeline initialized for %s", session_key)
     finally:
         settings.db_dir = previous_db_dir
@@ -239,7 +258,10 @@ IN_MEMORY_SESSIONS: Dict[str, Any] = {}
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     LOGGER.info("StudyAgent SaaS Web Server starting...")
-    clear_all_user_sessions()
+    app_env = os.getenv("APP_ENV", os.getenv("ENV", "development")).strip().lower()
+    default_clear = "false" if app_env in {"prod", "production"} else "true"
+    if os.getenv("CLEAR_STUDY_SESSIONS_ON_STARTUP", default_clear).strip().lower() in {"1", "true", "yes"}:
+        clear_all_user_sessions()
     yield
     LOGGER.info("StudyAgent SaaS Web Server shutting down.")
 
@@ -376,7 +398,7 @@ async def upload_documents(request: Request, files: List[UploadFile] = File(...)
     total_new_chunks = 0
 
     for upload in files:
-        original_filename = upload.filename
+        original_filename = Path(upload.filename or "").name
         if not original_filename:
             continue
         
@@ -385,13 +407,29 @@ async def upload_documents(request: Request, files: List[UploadFile] = File(...)
             continue
 
         file_id = f"doc_{int(datetime.now().timestamp()*1000)}_{uuid.uuid4().hex[:6]}"
-        safe_filename = f"{Path(original_filename).stem}_{uuid.uuid4().hex[:4]}{file_ext}"
-        save_path = user_paths["uploads_dir"] / safe_filename
-        
-        with open(save_path, "wb") as buffer:
-            shutil.copyfileobj(upload.file, buffer)
+        safe_stem = re.sub(r"[^a-zA-Z0-9._-]+", "_", Path(original_filename).stem).strip("._") or "document"
+        safe_filename = f"{safe_stem}_{uuid.uuid4().hex[:4]}{file_ext}"
+        save_path = (user_paths["uploads_dir"] / safe_filename).resolve()
+        if save_path.parent != user_paths["uploads_dir"].resolve():
+            raise HTTPException(status_code=400, detail="Invalid upload filename.")
 
-        size_mb = round(save_path.stat().st_size / (1024 * 1024), 2)
+        bytes_written = 0
+        with open(save_path, "wb") as buffer:
+            while True:
+                chunk = await upload.read(1024 * 1024)
+                if not chunk:
+                    break
+                bytes_written += len(chunk)
+                if bytes_written > _MAX_UPLOAD_BYTES:
+                    buffer.close()
+                    save_path.unlink(missing_ok=True)
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"File '{original_filename}' exceeds maximum allowed size of {_MAX_UPLOAD_BYTES // (1024 * 1024)} MB."
+                    )
+                buffer.write(chunk)
+
+        size_mb = round(bytes_written / (1024 * 1024), 2)
 
         raw_docs: List[Document] = []
         page_count = 1

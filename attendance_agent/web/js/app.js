@@ -16,18 +16,18 @@ const API_BASE = window.location.pathname.replace(/\/$/, "");
 // Application State
 const state = {
   student: {
-    name: qName || "demo",
-    email: qEmail || "demo@gmail.com",
-    college_id: qCollegeId ? parseInt(qCollegeId) : 1,
-    classroom_id: qClassroomId ? parseInt(qClassroomId) : 6,
-    prn: qPrn || "1234",
+    name: qName || "",
+    email: qEmail || "",
+    college_id: qCollegeId ? parseInt(qCollegeId) : 0,
+    classroom_id: qClassroomId ? parseInt(qClassroomId) : 0,
+    prn: (qPrn || "").trim(),
   },
-  classroomName: "class_a",
-  classTeacher: "omkarT",
+  classroomName: "",
+  classTeacher: "",
   attendanceData: null,
   analyticsData: null,
   activeView: "overview",
-  role: "student",
+  role: (urlParams.get("role") || "student").toLowerCase(),
   chatSessionId: "web-session-" + Math.random().toString(36).substring(2, 9),
   chatHistory: [],
   isChatLoading: false,
@@ -47,10 +47,11 @@ const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        student_name: credentials.name,
-        student_email: credentials.email,
-        college_id: parseInt(credentials.college_id),
-        classroom_id: parseInt(credentials.classroom_id),
+        prn: (credentials.prn || "").trim(),
+        student_name: credentials.name || "",
+        student_email: credentials.email || "",
+        college_id: parseInt(credentials.college_id) || 0,
+        classroom_id: parseInt(credentials.classroom_id) || 0,
       }),
     });
     return await res.json();
@@ -63,10 +64,11 @@ const api = {
       body: JSON.stringify({
         session_id: state.chatSessionId,
         question: question,
-        student_name: state.student.name,
-        student_email: state.student.email,
-        college_id: parseInt(state.student.college_id),
-        classroom_id: parseInt(state.student.classroom_id),
+        prn: (state.student.prn || "").trim(),
+        student_name: state.student.name || "",
+        student_email: state.student.email || "",
+        college_id: parseInt(state.student.college_id) || 0,
+        classroom_id: parseInt(state.student.classroom_id) || 0,
       }),
     });
     return await res.json();
@@ -83,10 +85,11 @@ const api = {
 
   async fetchAnalytics() {
     const params = new URLSearchParams({
-      student_name: state.student.name,
-      student_email: state.student.email,
-      college_id: state.student.college_id,
-      classroom_id: state.student.classroom_id,
+      prn: (state.student.prn || "").trim(),
+      student_name: state.student.name || "",
+      student_email: state.student.email || "",
+      college_id: state.student.college_id || 0,
+      classroom_id: state.student.classroom_id || 0,
     });
     const res = await fetch(`${API_BASE}/api/analytics?${params.toString()}`);
     return await res.json();
@@ -178,6 +181,17 @@ function setupReturnNavigation() {
 
 // Load Attendance & Analytics Data
 async function loadApplicationData() {
+  if (!state.student.prn || !state.student.college_id || !state.student.classroom_id) {
+    updateStudentUI();
+    applyRoleVisibility();
+    showToast(
+      state.role === "student"
+        ? "Missing student PRN. Please reopen from your Student Dashboard."
+        : "No student PRN selected. Open a student from your classroom dashboard to view individual attendance.",
+      "info"
+    );
+    return;
+  }
   showToast("Fetching student attendance data...", "info");
   try {
     const data = await api.fetchAttendance();
@@ -237,13 +251,17 @@ function applyRoleVisibility() {
 
 function updateStudentUI() {
   document.querySelectorAll(".student-name-display").forEach((el) => {
-    el.textContent = state.student.name;
+    el.textContent = state.student.name || "User";
   });
   document.querySelectorAll(".student-prn-display").forEach((el) => {
-    el.textContent = `PRN: ${state.student.prn || "N/A"}`;
+    el.textContent = `PRN: ${state.student.prn || "Not selected"}`;
   });
   document.querySelectorAll(".student-class-display").forEach((el) => {
-    el.textContent = `Class: ${state.classroomName} (College #${state.student.college_id})`;
+    el.textContent = state.classroomName
+      ? `Class: ${state.classroomName} (College #${state.student.college_id})`
+      : state.student.college_id
+        ? `College #${state.student.college_id}`
+        : "No class selected";
   });
 
   const summary = state.attendanceData?.summary;

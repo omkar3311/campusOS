@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -52,9 +53,12 @@ class Logger:
 
         root_logger = logging.getLogger()
 
-        root_logger.setLevel(
-            logging.DEBUG
+        log_level = getattr(
+            logging,
+            os.getenv("LOG_LEVEL", "INFO").upper(),
+            logging.INFO,
         )
+        root_logger.setLevel(log_level)
 
         formatter = logging.Formatter(
             "%(asctime)s - "
@@ -109,7 +113,7 @@ class Logger:
             )
 
             file_handler.setLevel(
-                logging.DEBUG
+                log_level
             )
 
             file_handler.setFormatter(
@@ -160,6 +164,22 @@ class Logger:
 
         logging.getLogger(
             "urllib3"
+        ).setLevel(logging.WARNING)
+
+        logging.getLogger(
+            "groq"
+        ).setLevel(logging.WARNING)
+
+        logging.getLogger(
+            "groq._base_client"
+        ).setLevel(logging.WARNING)
+
+        logging.getLogger(
+            "openai"
+        ).setLevel(logging.WARNING)
+
+        logging.getLogger(
+            "google"
         ).setLevel(logging.WARNING)
 
         logging.getLogger(

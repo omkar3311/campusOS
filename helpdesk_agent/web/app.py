@@ -49,14 +49,18 @@ app = FastAPI(
     version="2.4.0"
 )
 
-# Enable CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Enable CORS (restricted via ALLOWED_ORIGINS env var)
+_allowed_origins = [
+    o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()
+]
+if _allowed_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_allowed_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
 # Mount Static Files and Templates
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -211,4 +215,6 @@ async def get_info():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("web.app:app", host="0.0.0.0", port=8000, reload=True)
+    port = int(os.getenv("PORT", "8000"))
+    reload_enabled = os.getenv("RELOAD", "false").strip().lower() in {"1", "true", "yes"}
+    uvicorn.run("web.app:app", host="0.0.0.0", port=port, reload=reload_enabled)

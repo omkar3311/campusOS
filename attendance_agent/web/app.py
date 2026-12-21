@@ -33,34 +33,46 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# CORS middleware for development flexibility
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# CORS middleware (restricted via ALLOWED_ORIGINS env var)
+_allowed_origins = [
+    o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()
+]
+if _allowed_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_allowed_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
-# In-memory store for active agent instances per session_id
+# In-memory store for active agent instances per session_id (bounded)
+_MAX_CACHE_ENTRIES = int(os.getenv("MAX_IN_MEMORY_SESSIONS", "100"))
 AGENT_CACHE: Dict[str, Dict[str, Any]] = {}
 ATTENDANCE_CACHE: Dict[str, Dict[str, Any]] = {}
 
 
+def _trim_cache(cache: Dict[str, Dict[str, Any]]) -> None:
+    while len(cache) > _MAX_CACHE_ENTRIES:
+        cache.pop(next(iter(cache)), None)
+
+
 class StudentCredentials(BaseModel):
-    student_name: str = Field(default="demo", description="Student Name")
-    student_email: str = Field(default="demo@gmail.com", description="Student Email")
-    college_id: int = Field(default=1, description="College ID")
-    classroom_id: int = Field(default=6, description="Classroom ID")
+    prn: str = Field(default="", description="Student PRN (primary lookup key)")
+    student_name: str = Field(default="", description="Student Name (display only)")
+    student_email: str = Field(default="", description="Student Email")
+    college_id: int = Field(default=0, description="College ID")
+    classroom_id: int = Field(default=0, description="Classroom ID")
 
 
 class ChatRequest(BaseModel):
     session_id: str = Field(default="web-default-session")
     question: str = Field(..., description="User query about attendance")
-    student_name: str = Field(default="demo")
-    student_email: str = Field(default="demo@gmail.com")
-    college_id: int = Field(default=1)
-    classroom_id: int = Field(default=6)
+    prn: str = Field(default="")
+    student_name: str = Field(default="")
+    student_email: str = Field(default="")
+    college_id: int = Field(default=0)
+    classroom_id: int = Field(default=0)
 
 
 class ResetChatRequest(BaseModel):
@@ -73,8 +85,9 @@ class ForecastRequest(BaseModel):
     target_percentage: float = Field(default=75.0, ge=1.0, le=100.0)
 
 
-def get_cache_key(name: str, email: str, college_id: int, classroom_id: int) -> str:
-    return f"{name.strip().lower()}:{email.strip().lower()}:{college_id}:{classroom_id}"
+def get_cache_key(college_id: int, classroom_id: int, prn: str, email: str = "") -> str:
+    identifier = prn.strip().lower() or email.strip().lower()
+    return f"{college_id}:{classroom_id}:{identifier}"
 
 
 @app.get("/api/health")
@@ -117,9 +130,19 @@ async def get_default_config():
 
 @app.post("/api/attendance")
 async def get_student_attendance(creds: StudentCredentials):
-    """Fetch complete attendance records for a student."""
+    """Fetch complete attendance records for a student strictly by PRN."""
+    prn_clean = creds.prn.strip()
+    if not prn_clean or creds.college_id <= 0 or creds.classroom_id <= 0:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "success": False,
+                "message": "Student PRN, college_id, and classroom_id are required to load individual attendance.",
+            },
+        )
+
     cache_key = get_cache_key(
-        creds.student_name, creds.student_email, creds.college_id, creds.classroom_id
+        creds.college_id, creds.classroom_id, prn_clean, creds.student_email
     )
 
     try:
@@ -129,6 +152,7 @@ async def get_student_attendance(creds: StudentCredentials):
             student_email=creds.student_email.strip(),
             college_id=creds.college_id,
             classroom_id=creds.classroom_id,
+            prn=prn_clean,
         )
 
         if not data.get("success"):
@@ -141,6 +165,7 @@ async def get_student_attendance(creds: StudentCredentials):
             )
 
         ATTENDANCE_CACHE[cache_key] = data
+        _trim_cache(ATTENDANCE_CACHE)
         return data
 
     except Exception as e:
@@ -154,8 +179,18 @@ async def get_student_attendance(creds: StudentCredentials):
 @app.post("/api/chat")
 async def chat_with_agent(req: ChatRequest):
     """Send user query to the LangChain Attendance Agent."""
+    prn_clean = req.prn.strip()
+    if not prn_clean or req.college_id <= 0 or req.classroom_id <= 0:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "success": False,
+                "answer": "Please select a student (PRN, college_id, and classroom_id required) to query attendance.",
+            },
+        )
+
     student_key = get_cache_key(
-        req.student_name, req.student_email, req.college_id, req.classroom_id
+        req.college_id, req.classroom_id, prn_clean, req.student_email
     )
 
     attendance_data = ATTENDANCE_CACHE.get(student_key)
@@ -169,16 +204,18 @@ async def chat_with_agent(req: ChatRequest):
                 student_email=req.student_email.strip(),
                 college_id=req.college_id,
                 classroom_id=req.classroom_id,
+                prn=prn_clean,
             )
             if not attendance_data.get("success"):
                 return JSONResponse(
                     status_code=400,
                     content={
                         "success": False,
-                        "answer": f"Could not load attendance for {req.student_name}. Please verify student credentials.",
+                        "answer": f"Could not load attendance for PRN {prn_clean}. Please verify student credentials.",
                     },
                 )
             ATTENDANCE_CACHE[student_key] = attendance_data
+            _trim_cache(ATTENDANCE_CACHE)
         except Exception as e:
             return JSONResponse(
                 status_code=500,
@@ -200,6 +237,7 @@ async def chat_with_agent(req: ChatRequest):
                 "agent": agent_instance,
                 "student_key": student_key,
             }
+            _trim_cache(AGENT_CACHE)
         except Exception as e:
             logger.exception("Failed to initialize Attendance Agent")
             return JSONResponse(
@@ -310,20 +348,35 @@ async def calculate_forecast(req: ForecastRequest):
 
 @app.get("/api/analytics")
 async def get_analytics(
-    student_name: str = Query(default="demo"),
-    student_email: str = Query(default="demo@gmail.com"),
-    college_id: int = Query(default=1),
-    classroom_id: int = Query(default=6),
+    prn: str = Query(default=""),
+    student_name: str = Query(default=""),
+    student_email: str = Query(default=""),
+    college_id: int = Query(default=0),
+    classroom_id: int = Query(default=0),
 ):
     """Compute rich statistical analytics for charts and dashboard cards."""
-    cache_key = get_cache_key(student_name, student_email, college_id, classroom_id)
+    prn_clean = prn.strip()
+    if not prn_clean or college_id <= 0 or classroom_id <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Student PRN, college_id, and classroom_id are required.",
+        )
+
+    cache_key = get_cache_key(college_id, classroom_id, prn_clean, student_email)
     data = ATTENDANCE_CACHE.get(cache_key)
 
     if not data:
         service = AttendanceService()
-        data = service.get_attendance(student_name, student_email, college_id, classroom_id)
+        data = service.get_attendance(
+            student_name=student_name.strip(),
+            student_email=student_email.strip(),
+            college_id=college_id,
+            classroom_id=classroom_id,
+            prn=prn_clean,
+        )
         if data.get("success"):
             ATTENDANCE_CACHE[cache_key] = data
+            _trim_cache(ATTENDANCE_CACHE)
 
     if not data or not data.get("success"):
         raise HTTPException(status_code=404, detail="Student attendance data not found")
@@ -461,4 +514,6 @@ async def serve_index():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True, app_dir=str(web_dir))
+    port = int(os.getenv("PORT", "8000"))
+    reload_enabled = os.getenv("RELOAD", "false").strip().lower() in {"1", "true", "yes"}
+    uvicorn.run("app:app", host="0.0.0.0", port=port, reload=reload_enabled, app_dir=str(web_dir))

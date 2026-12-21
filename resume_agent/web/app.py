@@ -44,13 +44,17 @@ app = FastAPI(
 )
 
 # CORS configuration
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+_allowed_origins = [
+    o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()
+]
+if _allowed_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_allowed_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
 # Directories
 STATIC_DIR = CURRENT_DIR / "static"
@@ -65,10 +69,32 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 # User-scoped session storage to avoid cross-user resume/chat leakage.
+import time as _time
+
 USER_SESSION_AGENTS: dict[str, ResumeAgent] = {}
 USER_SESSION_RESUME_META: dict[str, dict[str, dict]] = {}
 USER_SESSION_INTERVIEWS: dict[str, dict] = {}
+_SESSION_LAST_ACCESS: dict[str, float] = {}
+_SESSION_TTL_SECONDS = int(os.getenv("SESSION_TTL_SECONDS", "3600"))
+_MAX_SESSIONS = int(os.getenv("MAX_IN_MEMORY_SESSIONS", "100"))
+_MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_SIZE_MB", "10")) * 1024 * 1024
 DEFAULT_SESSION_KEY = "career_agent:guest:user:guest"
+
+
+def _evict_stale_sessions() -> None:
+    now = _time.monotonic()
+    stale = [k for k, ts in _SESSION_LAST_ACCESS.items() if now - ts > _SESSION_TTL_SECONDS]
+    for k in stale:
+        USER_SESSION_AGENTS.pop(k, None)
+        USER_SESSION_RESUME_META.pop(k, None)
+        USER_SESSION_INTERVIEWS.pop(k, None)
+        _SESSION_LAST_ACCESS.pop(k, None)
+    while len(USER_SESSION_AGENTS) > _MAX_SESSIONS and _SESSION_LAST_ACCESS:
+        oldest = min(_SESSION_LAST_ACCESS, key=_SESSION_LAST_ACCESS.get)
+        USER_SESSION_AGENTS.pop(oldest, None)
+        USER_SESSION_RESUME_META.pop(oldest, None)
+        USER_SESSION_INTERVIEWS.pop(oldest, None)
+        _SESSION_LAST_ACCESS.pop(oldest, None)
 
 
 def _normalize_session_fragment(value: Optional[str], fallback: str) -> str:
@@ -108,12 +134,14 @@ def resolve_session_key(request: Optional[Request] = None) -> str:
 
 
 def get_session_storage(request: Optional[Request] = None):
+    _evict_stale_sessions()
     session_key = resolve_session_key(request)
     if session_key not in USER_SESSION_AGENTS:
         LOGGER.info("Initializing ResumeAgent instance for session %s", session_key)
         USER_SESSION_AGENTS[session_key] = ResumeAgent()
     if session_key not in USER_SESSION_RESUME_META:
         USER_SESSION_RESUME_META[session_key] = {}
+    _SESSION_LAST_ACCESS[session_key] = _time.monotonic()
     return session_key, USER_SESSION_AGENTS[session_key], USER_SESSION_RESUME_META[session_key]
 
 
@@ -217,20 +245,41 @@ async def upload_resumes(request: Request, files: List[UploadFile] = File(...)):
     saved_paths = []
 
     for file in files:
-        if not (file.filename.lower().endswith(".pdf") or file.filename.lower().endswith(".docx")):
+        raw_name = Path(file.filename or "").name
+        if not raw_name or not (raw_name.lower().endswith(".pdf") or raw_name.lower().endswith(".docx")):
             raise HTTPException(
                 status_code=400,
-                detail=f"File '{file.filename}' is not a supported format. Please upload PDF or DOCX."
+                detail=f"File '{raw_name}' is not a supported format. Please upload PDF or DOCX."
             )
-        
-        dest_path = UPLOADS_DIR / file.filename
+
+        safe_stem = re.sub(r"[^a-zA-Z0-9._-]+", "_", Path(raw_name).stem).strip("._") or "resume"
+        safe_suffix = Path(raw_name).suffix.lower()
+        safe_name = f"{safe_stem}_{uuid.uuid4().hex[:8]}{safe_suffix}"
+        dest_path = (UPLOADS_DIR / safe_name).resolve()
+        if dest_path.parent != UPLOADS_DIR.resolve():
+            raise HTTPException(status_code=400, detail="Invalid upload filename.")
+
+        bytes_written = 0
         with open(dest_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
-        
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                bytes_written += len(chunk)
+                if bytes_written > _MAX_UPLOAD_BYTES:
+                    buffer.close()
+                    dest_path.unlink(missing_ok=True)
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"File '{raw_name}' exceeds maximum allowed size of {_MAX_UPLOAD_BYTES // (1024 * 1024)} MB."
+                    )
+                buffer.write(chunk)
+
         saved_paths.append(str(dest_path))
-        loaded_resumes_meta[file.filename] = {
+        loaded_resumes_meta[safe_name] = {
+            "original_filename": raw_name,
             "uploaded_at": "Just now",
-            "size_bytes": os.path.getsize(dest_path),
+            "size_bytes": bytes_written,
             "filepath": str(dest_path),
         }
 
@@ -743,4 +792,6 @@ async def resume_details(request: Request, filename: Optional[str] = Query(None)
 # ---------------------------------------------------------
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("web.app:app", host="0.0.0.0", port=8000, reload=True)
+    port = int(os.getenv("PORT", "8000"))
+    reload_enabled = os.getenv("RELOAD", "false").strip().lower() in {"1", "true", "yes"}
+    uvicorn.run("web.app:app", host="0.0.0.0", port=port, reload=reload_enabled)
