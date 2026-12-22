@@ -130,15 +130,25 @@ class DocumentLoader:
 
         if suffix == ".md":
 
-            from langchain_community.document_loaders import (
-                UnstructuredMarkdownLoader,
-            )
+            try:
+                from langchain_community.document_loaders import (
+                    UnstructuredMarkdownLoader,
+                )
 
-            loader = UnstructuredMarkdownLoader(
-                str(path)
-            )
+                loader = UnstructuredMarkdownLoader(
+                    str(path)
+                )
 
-            return loader.load()
+                return loader.load()
+            except ImportError:
+                from langchain_community.document_loaders import (
+                    TextLoader,
+                )
+
+                return TextLoader(
+                    str(path),
+                    encoding="utf-8",
+                ).load()
 
         if suffix == ".docx":
 
