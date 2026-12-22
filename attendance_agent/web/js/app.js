@@ -187,7 +187,7 @@ async function loadApplicationData() {
     showToast(
       state.role === "student"
         ? "Missing student PRN. Please reopen from your Student Dashboard."
-        : "No student PRN selected. Open a student from your classroom dashboard to view individual attendance.",
+        : "No student PRN selected. Open a student profile to view individual attendance.",
       "info"
     );
     return;
@@ -763,8 +763,8 @@ function setupInitialChatWelcome() {
   if (state.chatHistory.length === 0) {
     appendChatMessage(
       "assistant",
-      `Hello **${state.student.name}**! I am your **CampusOS Attendance AI Assistant**.\n\n` +
-        `I have direct access to your verified attendance records for **${state.classroomName}**. You can ask me:\n` +
+      `Hello **${state.student.name || "there"}**! I am your **CampusOS Attendance AI Assistant**.\n\n` +
+        `I have direct access to your verified attendance records for **${state.classroomName || "your class"}**. You can ask me:\n` +
         `- What is my overall attendance percentage?\n` +
         `- Was I present or absent on a specific date?\n` +
         `- Who taught the class at a particular time slot?\n` +
