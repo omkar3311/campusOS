@@ -453,7 +453,7 @@
 
         .ai-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(220px, 1fr));
+            grid-template-columns: repeat(2, minmax(220px, 1fr));
             gap: 18px;
         }
 
@@ -1287,22 +1287,6 @@
                 </div>
             </a>
 
-            <a href="/agent/attendance/?role=hod&return_to={{ request.url.path | default('/main_dashboard') }}&name={{ current_user_name | default('HOD') | urlencode }}&email={{ current_user_email | default('') | urlencode }}&college_id={{ college.id if college else 1 }}" class="ai-card" style="display:block; text-decoration:none; color:inherit;">
-                <div class="ai-card-header">
-                    <h3>Attendance Agent</h3>
-                    <span class="ai-badge">Operations</span>
-                </div>
-                <ul class="feature-list">
-                    <li>Take Attendance</li>
-                    <li>Attendance Analytics</li>
-                    <li>Leave Requests</li>
-                    <li>Defaulter Detection</li>
-                    <li>Attendance Prediction</li>
-                </ul>
-                <div class="chip-row">
-                    <span class="chip">Operations</span>
-                </div>
-            </a>
         </section>
 
         <div class="content-grid" style="margin-top:18px;">
