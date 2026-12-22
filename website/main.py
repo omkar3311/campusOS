@@ -328,6 +328,13 @@ async def auth_agent_protection_middleware(request: Request, call_next):
             dest = quote(str(request.url.path) + ("?" + str(request.url.query) if request.url.query else ""))
             return RedirectResponse(url=f"/login?redirect={dest}", status_code=303)
 
+        # Restrict Attendance Agent UI to students (or teacher/HOD inspecting a specific student PRN).
+        attendance_prefixes = ["/agent/attendance", "/attendance-agent"]
+        is_attendance_ui = any(path == p or path == p + "/" for p in attendance_prefixes)
+        if is_attendance_ui and user.get("role") in {"hod", "teacher"}:
+            if not (request.query_params.get("prn") or "").strip():
+                return RedirectResponse(url="/dashboard", status_code=303)
+
     return await call_next(request)
 
 

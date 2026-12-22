@@ -530,20 +530,6 @@
                         <span class="chip">Roadmaps</span>
                     </div>
                 </a>
-                <a href="/agent/attendance/?role=teacher&return_to={{ request.url.path | default('/class_dashboard') }}&name={{ current_user_name | default('Faculty') | urlencode }}&email={{ current_user_email | default('') | urlencode }}&college_id={{ college.id if college else 1 }}&classroom_id={{ classroom.id if classroom else 1 }}" class="ai-card" style="display:block; text-decoration:none; color:inherit;">
-                    <div class="ai-card-header">
-                        <h3>Attendance Agent</h3>
-                        <span class="ai-badge">Monitor</span>
-                    </div>
-                    <ul class="feature-list">
-                        <li>Risk flags based on attendance patterns</li>
-                        <li>Priority recommendations</li>
-                        <li>Instant summaries for teachers</li>
-                    </ul>
-                    <div class="chip-row">
-                        <span class="chip">Risk tracking</span>
-                    </div>
-                </a>
             </div>
         </section>
 
