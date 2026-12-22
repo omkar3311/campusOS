@@ -66,24 +66,71 @@ if _allowed_origins:
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
-# Singleton instances cache
-_graph_instance: Optional[HelpdeskGraph] = None
-_vector_store_instance: Optional[VectorStore] = None
+# Per-college singleton caches ("global" key used for public visitors without a college_id)
+_graph_instances: Dict[str, HelpdeskGraph] = {}
+_vector_store_instances: Dict[str, VectorStore] = {}
 
 
-def get_graph() -> HelpdeskGraph:
-    global _graph_instance
-    if _graph_instance is None:
-        LOGGER.info("Initializing CampusOS LangGraph Engine...")
-        _graph_instance = HelpdeskGraph()
-    return _graph_instance
+def _college_scope(college_id: Optional[int]) -> tuple[str, str, Path]:
+    settings = get_settings()
+    if college_id is not None and int(college_id) > 0:
+        cid = int(college_id)
+        docs_dir = DOCS_DIR / f"college_{cid}"
+        docs_dir.mkdir(parents=True, exist_ok=True)
+        return str(cid), f"college_{cid}_knowledge", docs_dir
+    return "global", settings.chroma_collection, DOCS_DIR
 
 
-def get_vector_store() -> VectorStore:
-    global _vector_store_instance
-    if _vector_store_instance is None:
-        _vector_store_instance = VectorStore()
-    return _vector_store_instance
+def _resolve_college_id_from_request(request: Optional[Request]) -> Optional[int]:
+    """Read college_id from signed campusos_token JWT cookie when available."""
+    if request is None:
+        return None
+    token = request.cookies.get("campusos_token")
+    if not token:
+        auth_header = request.headers.get("Authorization")
+        if auth_header and auth_header.startswith("Bearer "):
+            token = auth_header.split(" ", 1)[1].strip()
+    if not token:
+        return None
+    try:
+        from auth import decode_access_token
+        payload = decode_access_token(token)
+        if payload and payload.get("college_id") is not None:
+            return int(payload["college_id"])
+    except Exception:
+        pass
+    return None
+
+
+def get_vector_store(college_id: Optional[int] = None) -> VectorStore:
+    scope_key, collection_name, docs_dir = _college_scope(college_id)
+    if scope_key not in _vector_store_instances:
+        _vector_store_instances[scope_key] = VectorStore(
+            collection_name=collection_name,
+            documents_dir=docs_dir,
+        )
+    return _vector_store_instances[scope_key]
+
+
+def get_graph(college_id: Optional[int] = None) -> HelpdeskGraph:
+    scope_key, _, _ = _college_scope(college_id)
+    if scope_key not in _graph_instances:
+        LOGGER.info("Initializing CampusOS LangGraph Engine for scope=%s...", scope_key)
+        _graph_instances[scope_key] = HelpdeskGraph(
+            vector_store=get_vector_store(college_id)
+        )
+    return _graph_instances[scope_key]
+
+
+def rebuild_knowledge_base(college_id: Optional[int] = None) -> int:
+    """Rebuild ChromaDB for a specific college (or global scope) and refresh live references."""
+    scope_key, _, _ = _college_scope(college_id)
+    vs = get_vector_store(college_id)
+    chunk_count = vs.rebuild_from_documents()
+    graph = _graph_instances.get(scope_key)
+    if graph is not None and hasattr(graph, "vector_store"):
+        graph.vector_store = vs
+    return chunk_count
 
 
 # ---------------------------------------------------------------------------
@@ -132,8 +179,8 @@ async def serve_app(request: Request):
 # ---------------------------------------------------------------------------
 
 @app.post("/api/chat", response_model=ChatResponse)
-async def chat_endpoint(payload: ChatRequest):
-    """Processes user queries through LangGraph RAG with guardrails and citations."""
+async def chat_endpoint(request: Request, payload: ChatRequest):
+    """Processes user queries through LangGraph RAG scoped to the user's college."""
     start_time = time.time()
     session_id = (payload.session_id or "default").strip()
     question = payload.question.strip()
@@ -141,8 +188,12 @@ async def chat_endpoint(payload: ChatRequest):
     if not question:
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
+    college_id = _resolve_college_id_from_request(request)
+    if college_id is not None:
+        session_id = f"college_{college_id}:{session_id}"
+
     try:
-        graph = get_graph()
+        graph = get_graph(college_id=college_id)
         result = graph.invoke(question=question, session_id=session_id)
         
         answer = result.get("answer", "I could not locate specific details in the college knowledge base.")
@@ -199,15 +250,15 @@ async def chat_endpoint(payload: ChatRequest):
 # ---------------------------------------------------------------------------
 
 @app.get("/api/info")
-async def get_info():
+async def get_info(request: Request):
     """Returns platform metadata and status."""
-    settings = get_settings()
-    vs = get_vector_store()
+    college_id = _resolve_college_id_from_request(request)
+    vs = get_vector_store(college_id=college_id)
     return {
         "name": "CampusOS AI Helpdesk",
         "version": "2.4.0",
         "model": "Qwen 3.6 27B (Groq Enterprise) • Gemini 2.5 Backup",
-        "collection": settings.chroma_collection,
+        "collection": vs.collection_name,
         "indexed_chunks": vs.count(),
         "status": "operational"
     }
