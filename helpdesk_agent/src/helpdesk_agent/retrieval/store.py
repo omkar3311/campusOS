@@ -24,6 +24,7 @@ class VectorStore:
         self,
         persist_directory: Path | None = None,
         collection_name: str | None = None,
+        documents_dir: Path | None = None,
     ):
 
         settings = get_settings()
@@ -36,6 +37,12 @@ class VectorStore:
         self.collection_name = (
             collection_name
             or settings.chroma_collection
+        )
+
+        self.documents_dir = (
+            Path(documents_dir)
+            if documents_dir is not None
+            else settings.documents_dir
         )
 
         self.embedding_gateway = (
@@ -197,7 +204,7 @@ class VectorStore:
 
     def _ingest_documents(self):
 
-        loader = DocumentLoader()
+        loader = DocumentLoader(documents_dir=self.documents_dir)
 
         processor = DocumentProcessor()
 
@@ -253,6 +260,32 @@ class VectorStore:
         LOGGER.info(
             "Automatic document ingestion completed."
         )
+
+    # ------------------------------------------------------
+    # Rebuild knowledge base from documents directory
+    # ------------------------------------------------------
+
+    def rebuild_from_documents(self) -> int:
+        """Clear the Chroma collection and re-ingest all files from documents_dir."""
+        store = self._get_store()
+        existing = store._collection.get()
+        existing_ids = existing.get("ids") or []
+        if existing_ids:
+            store._collection.delete(ids=existing_ids)
+            LOGGER.info(
+                "Cleared %d existing chunks from Chroma collection=%s",
+                len(existing_ids),
+                self.collection_name,
+            )
+
+        self._ingest_documents()
+        new_count = self.count()
+        LOGGER.info(
+            "Rebuilt Chroma collection=%s with %d chunks.",
+            self.collection_name,
+            new_count,
+        )
+        return new_count
 
     # ------------------------------------------------------
     # Add documents
