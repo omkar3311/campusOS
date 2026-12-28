@@ -1,0 +1,35 @@
+services:
+  campusos:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: campusos:latest
+    container_name: campusos-app
+    ports:
+      - "${PORT:-8000}:8000"
+    env_file:
+      - website/.env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+      - RELOAD=false
+    volumes:
+      - helpdesk_chroma:/app/helpdesk_agent/data/chroma_db
+      - helpdesk_docs:/app/helpdesk_agent/data/documents
+      - study_sessions:/app/study_agent/data/user_sessions
+      - resume_chroma:/app/resume_agent/data/chroma_db
+      - resume_uploads:/app/resume_agent/web/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  helpdesk_chroma:
+  helpdesk_docs:
+  study_sessions:
+  resume_chroma:
+  resume_uploads:
