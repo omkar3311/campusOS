@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09090B">
+  <title>HOD Email Verification — CampusOS</title>
+  <link rel="icon" href="/static/icon.ico" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/login.css">
+  <link rel="stylesheet" href="/static/css/login-portal.css">
+  <style>
+    .otp-meta-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(37, 99, 235, 0.12);
+      border: 1px solid rgba(96, 165, 250, 0.28);
+      color: #dbeafe;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+    .otp-input-field {
+      text-align: center;
+      font-family: "DM Mono", monospace !important;
+      font-size: 24px !important;
+      letter-spacing: 0.45em;
+      font-weight: 700 !important;
+      height: 58px !important;
+    }
+    .otp-actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .resend-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+    .resend-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+    .resend-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .countdown-label {
+      font-family: "DM Mono", monospace;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .secondary-link-row {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .secondary-link-row a {
+      color: #7dd3fc;
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><i></i><i></i><i></i><div class="grid"></div><div class="rays"></div></div>
+  <div class="noise" aria-hidden="true"></div>
+  <main class="auth-shell">
+    <nav class="topbar" aria-label="Primary navigation">
+      <a class="brand page-brand" href="/" aria-label="CampusOS home"><span class="brand-mark">C</span> Campus<span>OS</span></a>
+      <a class="back-link" href="/login"><span aria-hidden="true">←</span> Back to login</a>
+    </nav>
+    <div class="portal-layout">
+      <section class="portal-intro" aria-labelledby="portal-title">
+        <p class="system-badge"><i></i> TWO-STEP HOD AUTHENTICATION</p>
+        <h1 id="portal-title">Verify your<br><em>identity.</em></h1>
+        <p>HOD and Principal accounts require a single-use 4-digit email verification code before opening a campus administrative session.</p>
+        <div class="orbit-legend"><span><i class="blue-dot"></i> 5-Min Expiry</span><span><i class="violet-dot"></i> 45s Resend Cooldown</span><span><i class="green-dot"></i> Single-Use OTP</span></div>
+      </section>
+      <section class="auth-card" aria-labelledby="verify-title">
+        <div class="card-shine" aria-hidden="true"></div>
+        <header class="auth-header">
+          <p class="eyebrow"><i></i> HOD / Principal Security Gate</p>
+          <h1 id="verify-title">Enter 4-Digit OTP</h1>
+          <p>{{ college_name }} · Signed in as {{ hod_name }}</p>
+        </header>
+
+        <div class="otp-meta-box">
+          A 4-digit verification code has been sent to <strong>{{ masked_email }}</strong>. Enter it below within 5 minutes to access your dashboard.
+        </div>
+
+        <div id="clientNotice" class="notice error is-hidden" role="alert"><span>!</span><p id="clientNoticeText"></p></div>
+        {% if error %}<div class="notice error" role="alert"><span>!</span><p>{{ error }}</p><button type="button" aria-label="Dismiss message" onclick="this.parentElement.remove()">×</button></div>{% endif %}
+        {% if success %}<div class="notice success" role="status"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg><p>{{ success }}</p><button type="button" aria-label="Dismiss message" onclick="this.parentElement.remove()">×</button></div>{% endif %}
+
+        <form method="post" action="/auth/hod/verify" id="hodOtpForm">
+          <div class="field-group">
+            <label class="field">
+              <span>4-Digit Email OTP</span>
+              <input
+                type="text"
+                name="otp_code"
+                id="hodOtpInput"
+                class="otp-input-field"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="\d{4}"
+                maxlength="4"
+                placeholder="••••"
+                required
+                autofocus
+              >
+            </label>
+          </div>
+          <button class="submit-button" type="submit" id="verifySubmitBtn"><span>Verify &amp; Open Dashboard</span><i aria-hidden="true">→</i></button>
+        </form>
+
+        <div class="otp-actions-row">
+          <span class="countdown-label" id="countdownLabel"></span>
+          <button type="button" class="resend-btn" id="resendOtpBtn">Resend OTP</button>
+        </div>
+
+        <div class="secondary-link-row">
+          Wrong account? <a href="/login">Return to sign in</a>
+        </div>
+      </section>
+    </div>
+    <p class="privacy">Protected by CampusOS security · Single-use cryptographic OTP</p>
+  </main>
+
+  <script>
+    (function () {
+      const otpInput = document.getElementById("hodOtpInput");
+      const form = document.getElementById("hodOtpForm");
+      const submitBtn = document.getElementById("verifySubmitBtn");
+      const resendBtn = document.getElementById("resendOtpBtn");
+      const countdownLabel = document.getElementById("countdownLabel");
+      const notice = document.getElementById("clientNotice");
+      const noticeText = document.getElementById("clientNoticeText");
+
+      let remaining = {{ cooldown_remaining | default(45) | int }};
+      let timerId = null;
+
+      function showNotice(msg, isSuccess) {
+        notice.classList.remove("is-hidden", "error", "success");
+        notice.classList.add(isSuccess ? "success" : "error");
+        notice.querySelector("span").textContent = isSuccess ? "✓" : "!";
+        noticeText.textContent = msg;
+      }
+
+      function updateTimer() {
+        if (remaining > 0) {
+          resendBtn.disabled = true;
+          resendBtn.textContent = "Resend OTP (" + remaining + "s)";
+          countdownLabel.textContent = "Resend available in " + remaining + "s";
+          remaining -= 1;
+        } else {
+          resendBtn.disabled = false;
+          resendBtn.textContent = "Resend OTP";
+          countdownLabel.textContent = "Didn't receive the code?";
+          if (timerId) {
+            clearInterval(timerId);
+            timerId = null;
+          }
+        }
+      }
+
+      function startCountdown(seconds) {
+        if (timerId) clearInterval(timerId);
+        remaining = Math.max(0, parseInt(seconds, 10) || 0);
+        updateTimer();
+        if (remaining > 0) {
+          timerId = setInterval(updateTimer, 1000);
+        }
+      }
+
+      otpInput.addEventListener("input", function () {
+        this.value = this.value.replace(/\D/g, "").slice(0, 4);
+      });
+
+      form.addEventListener("submit", function (e) {
+        if (!/^\d{4}$/.test(otpInput.value.trim())) {
+          e.preventDefault();
+          showNotice("Please enter the 4-digit numeric OTP sent to your email.", false);
+          otpInput.focus();
+          return;
+        }
+        submitBtn.classList.add("is-loading");
+        submitBtn.disabled = true;
+        submitBtn.querySelector("span").textContent = "Verifying OTP...";
+      });
+
+      resendBtn.addEventListener("click", async function () {
+        resendBtn.disabled = true;
+        resendBtn.textContent = "Sending...";
+        try {
+          const res = await fetch("/auth/hod/resend-otp", { method: "POST" });
+          const data = await res.json();
+          if (res.ok && data.success) {
+            showNotice(data.message || "A new 4-digit OTP has been sent.", true);
+            startCountdown(data.cooldown_seconds || 45);
+          } else {
+            showNotice(data.detail || "Unable to resend OTP.", false);
+            if (data.retry_after) startCountdown(data.retry_after);
+            else resendBtn.disabled = false;
+          }
+        } catch (err) {
+          showNotice("Network error while resending OTP.", false);
+          resendBtn.disabled = false;
+          resendBtn.textContent = "Resend OTP";
+        }
+      });
+
+      startCountdown(remaining);
+    })();
+  </script>
+</body>
+</html>
