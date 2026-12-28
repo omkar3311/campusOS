@@ -943,6 +943,53 @@
         .scroll-reveal { transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), filter 0.8s cubic-bezier(0.16, 1, 0.3, 1); will-change: transform, opacity, filter; }
         .scroll-reveal.below { opacity: 0; transform: translateY(40px) scale(0.96); filter: blur(6px); }
         .scroll-reveal.above { opacity: 0; transform: translateY(-40px) scale(0.96); filter: blur(6px); }
+
+        .hero-actions-wrap { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+        .hero-settings-btn {
+            display:inline-flex; align-items:center; gap:8px; padding:11px 16px;
+            border-radius:12px; border:1px solid rgba(255,255,255,.22);
+            background:rgba(255,255,255,.14); color:#fff; font-size:12px; font-weight:700;
+            cursor:pointer; backdrop-filter:blur(10px); transition:background .18s ease, transform .18s ease;
+        }
+        .hero-settings-btn:hover, .hero-settings-btn:focus-visible { background:rgba(255,255,255,.24); transform:translateY(-1px); outline:none; }
+        .sm-modal-overlay {
+            display:none; position:fixed; inset:0; z-index:260;
+            background:rgba(15,23,42,.48); backdrop-filter:blur(6px);
+            align-items:center; justify-content:center; padding:20px;
+        }
+        .sm-modal-overlay.active { display:flex; }
+        .sm-modal-card {
+            width:min(560px, 100%); max-height:90vh; overflow-y:auto;
+            background:#fff; border:1px solid var(--border); border-radius:18px;
+            padding:24px; box-shadow:0 25px 75px rgba(10,18,45,.28); position:relative;
+        }
+        .sm-modal-close {
+            position:absolute; top:16px; right:16px; width:34px; height:34px;
+            border-radius:9px; border:1px solid var(--border); background:#f8fafc;
+            color:#475569; display:grid; place-items:center; cursor:pointer;
+        }
+        .sm-profile-header {
+            display:flex; align-items:center; gap:14px; padding:14px;
+            border:1px solid var(--border); border-radius:14px; background:#f8faff; margin:14px 0;
+        }
+        .sm-profile-header img { width:54px; height:54px; border-radius:50%; object-fit:cover; border:2px solid rgba(56,103,244,.25); }
+        .sm-tabs { display:flex; gap:6px; padding:4px; border-radius:11px; background:#f1f5f9; margin-bottom:16px; flex-wrap:wrap; }
+        .sm-tab-btn { flex:1; min-width:110px; padding:8px 10px; border:0; border-radius:8px; background:transparent; color:#64748b; font-size:12px; font-weight:700; cursor:pointer; }
+        .sm-tab-btn.active { background:#fff; color:var(--primary); box-shadow:0 2px 8px rgba(15,23,42,.08); }
+        .sm-tab-panel { display:none; }
+        .sm-tab-panel.active { display:block; }
+        .sm-notice { padding:10px 12px; border-radius:10px; font-size:12px; font-weight:600; margin-bottom:12px; line-height:1.45; }
+        .sm-notice.info { background:#eef2ff; color:#1e40af; border:1px solid #c7d2fe; }
+        .sm-notice.success { background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; }
+        .sm-notice.error { background:#fef2f2; color:#991b1b; border:1px solid #fecaca; }
+        .sm-field { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+        .sm-field label { font-size:12px; font-weight:700; color:#334155; }
+        .sm-field input { padding:10px 12px; border:1px solid #dbe1ec; border-radius:9px; font-size:13px; outline:none; }
+        .sm-field input:focus { border-color:var(--primary); box-shadow:0 0 0 3px #eaf0ff; }
+        .sm-otp-input { text-align:center; font-family:monospace; font-size:22px !important; letter-spacing:0.45em; font-weight:800; }
+        .sm-resend-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 14px; font-size:12px; color:#64748b; flex-wrap:wrap; }
+        .sm-info-row { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:12px; }
+        .sm-info-row span { color:#64748b; }
     </style>
 </head>
 <body>
@@ -1022,10 +1069,29 @@
                     </p>
                     {% endif %}
                 </div>
-                <div class="hero-badge">
-                    <div class="label">Today</div>
-                    <div class="value" id="currentDate">—</div>
-                    <div class="value" id="currentTime">—</div>
+                <div class="hero-actions-wrap">
+                    {% if viewer_role in ['teacher', 'hod'] %}
+                    <button type="button" class="hero-settings-btn" onclick="openStudentProfileModal()" aria-label="Manage student profile and password">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                        <span>Manage Student</span>
+                    </button>
+                    {% elif current_role == 'student' %}
+                    <button type="button" class="hero-settings-btn" id="studentProfileSettingsBtn" onclick="openSelfProfileModal()" aria-label="Profile settings and security">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                        <span>Profile Settings</span>
+                    </button>
+                    {% endif %}
+                    <div class="hero-badge">
+                        <div class="label">Today</div>
+                        <div class="value" id="currentDate">—</div>
+                        <div class="value" id="currentTime">—</div>
+                    </div>
                 </div>
             </div>
 
@@ -1393,37 +1459,167 @@
         </section>
 
         {% if viewer_role in ['teacher', 'hod'] %}
-        <section class="panel" style="margin-top:20px;">
-            <h3 style="margin:0 0 12px; font-size:1rem; color:#111827;">Manage Student Account (Faculty / HOD)</h3>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px;">
-                <form onsubmit="return handleStudentEdit(event)" style="display:flex; flex-direction:column; gap:8px;">
-                    <strong style="font-size:0.82rem; color:#4b5563;">Edit Student Info</strong>
-                    <input type="text" id="sm-name" value="{{ student_name }}" required style="padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;" />
-                    <input type="email" id="sm-email" value="{{ student_email | default('') }}" required style="padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;" />
-                    <button type="submit" style="padding:8px 14px; border:none; background:#3867f4; color:#fff; border-radius:8px; cursor:pointer; font-weight:600;">Save Changes</button>
-                </form>
-                <form onsubmit="return handleStudentResetPw(event)" style="display:flex; flex-direction:column; gap:8px;">
-                    <strong style="font-size:0.82rem; color:#4b5563;">Reset Student Password</strong>
-                    <input type="password" id="sm-new-pw" minlength="6" placeholder="New password (min 6 chars)" required style="padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;" />
-                    <button type="submit" style="padding:8px 14px; border:1px solid #d1d5db; background:#f8fafc; color:#1f2937; border-radius:8px; cursor:pointer; font-weight:600;">Reset Password</button>
-                </form>
-                <div style="display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
-                    <strong style="font-size:0.82rem; color:#b91c1c;">Danger Zone</strong>
-                    <span id="sm-status" style="font-size:0.82rem; color:#4b5563;">Remove this student from the classroom roster.</span>
-                    <button type="button" onclick="handleStudentDelete()" style="padding:8px 14px; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; border-radius:8px; cursor:pointer; font-weight:600;">Delete Student</button>
+        <div class="sm-modal-overlay" id="studentManageModal" role="dialog" aria-modal="true" aria-labelledby="smModalTitle">
+            <div class="sm-modal-card">
+                <button class="sm-modal-close" type="button" onclick="closeStudentProfileModal()" aria-label="Close">×</button>
+                <h2 id="smModalTitle" style="margin:0 0 4px;font-size:1.15rem;color:#0f172a;">Manage Student</h2>
+                <p style="margin:0;color:#64748b;font-size:12px;">View student details, update record, or authorize a password change via student email OTP.</p>
+
+                <div class="sm-profile-header">
+                    {% if student_image %}<img src="{{ student_image }}" alt="{{ student_name }}">{% endif %}
+                    <div>
+                        <strong style="display:block;font-size:0.98rem;color:#0f172a;">{{ student_name }}</strong>
+                        <span style="font-size:0.82rem;color:#64748b;">PRN: {{ student_prn }} · {{ student_email or 'No email' }}</span>
+                    </div>
+                </div>
+
+                <div class="sm-tabs" role="tablist">
+                    <button type="button" class="sm-tab-btn active" data-sm-tab="info" role="tab" aria-selected="true">Student Info</button>
+                    <button type="button" class="sm-tab-btn" data-sm-tab="password" role="tab" aria-selected="false">Change Password (OTP)</button>
+                    <button type="button" class="sm-tab-btn" data-sm-tab="danger" role="tab" aria-selected="false">Remove</button>
+                </div>
+
+                <div id="sm-status" class="sm-notice" style="display:none;"></div>
+
+                <div class="sm-tab-panel active" id="smTabInfo">
+                    <div style="margin-bottom:14px;">
+                        <div class="sm-info-row"><span>PRN</span><strong>{{ student_prn }}</strong></div>
+                        <div class="sm-info-row"><span>Email</span><strong>{{ student_email or 'Not set' }}</strong></div>
+                        <div class="sm-info-row"><span>Classroom</span><strong>{{ classroom_name }}</strong></div>
+                        <div class="sm-info-row"><span>Attendance</span><strong>{{ attendance_percent }}%</strong></div>
+                    </div>
+                    <form onsubmit="return handleStudentEdit(event)">
+                        <div class="sm-field">
+                            <label for="sm-name">Student Name</label>
+                            <input type="text" id="sm-name" value="{{ student_name }}" required />
+                        </div>
+                        <div class="sm-field">
+                            <label for="sm-email">Registered Email</label>
+                            <input type="email" id="sm-email" value="{{ student_email | default('') }}" required />
+                        </div>
+                        <button type="submit" class="btn" id="sm-edit-btn">Save Changes</button>
+                    </form>
+                </div>
+
+                <div class="sm-tab-panel" id="smTabPassword">
+                    <div class="sm-notice info">
+                        Security Verification: A 4-digit OTP is sent strictly to <strong>{{ student_email or 'the student email' }}</strong>. Enter the student's code to unlock password changes.
+                    </div>
+                    <div id="smPwStep1">
+                        <button type="button" class="btn" id="smRequestOtpBtn" onclick="requestStudentPwOtp()">Send 4-Digit OTP to Student Email</button>
+                    </div>
+                    <div id="smPwStep2" style="display:none;margin-top:10px;">
+                        <div class="sm-field">
+                            <label for="smPwOtpInput">4-Digit OTP from Student</label>
+                            <input type="text" id="smPwOtpInput" class="sm-otp-input" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••" autocomplete="one-time-code" />
+                        </div>
+                        <div class="sm-resend-row">
+                            <span id="smPwTimerText"></span>
+                            <button type="button" class="btn secondary" id="smPwResendBtn" onclick="resendStudentPwOtp()">Resend OTP</button>
+                        </div>
+                        <button type="button" class="btn" id="smVerifyOtpBtn" onclick="verifyStudentPwOtp()">Verify OTP &amp; Unlock</button>
+                    </div>
+                    <form id="smPwStep3" style="display:none;margin-top:10px;" onsubmit="return handleStudentResetPw(event)">
+                        <div class="sm-field">
+                            <label for="sm-new-pw">New Password (min 6 chars)</label>
+                            <input type="password" id="sm-new-pw" minlength="6" placeholder="New password (min 6 chars)" required />
+                        </div>
+                        <div class="sm-field">
+                            <label for="sm-confirm-pw">Confirm New Password</label>
+                            <input type="password" id="sm-confirm-pw" minlength="6" placeholder="Confirm new password" required />
+                        </div>
+                        <button type="submit" class="btn" id="smUpdatePwBtn">Update Student Password</button>
+                    </form>
+                </div>
+
+                <div class="sm-tab-panel" id="smTabDanger">
+                    <div class="sm-notice error">Removing this student deletes their classroom record permanently.</div>
+                    <button type="button" onclick="handleStudentDelete()" style="padding:10px 14px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:9px;cursor:pointer;font-weight:700;">Delete Student</button>
                 </div>
             </div>
-        </section>
+        </div>
         {% elif current_role == 'student' %}
-        <section class="panel" style="margin-top:20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
-            <strong style="font-size:0.9rem; color:#111827;">Account Security — Change Password</strong>
-            <form onsubmit="return handleStudentSelfPw(event)" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-                <input type="password" id="self-cur-pw" placeholder="Current password" required style="padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;" />
-                <input type="password" id="self-new-pw" minlength="6" placeholder="New password (min 6)" required style="padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;" />
-                <button type="submit" style="padding:8px 14px; border:none; background:#3867f4; color:#fff; border-radius:8px; cursor:pointer; font-weight:600;">Update</button>
-                <span id="self-pw-status" style="font-size:0.82rem;"></span>
-            </form>
-        </section>
+        <div class="sm-modal-overlay" id="studentSelfProfileModal" role="dialog" aria-modal="true" aria-labelledby="selfProfileModalTitle">
+            <div class="sm-modal-card">
+                <button class="sm-modal-close" type="button" onclick="closeSelfProfileModal()" aria-label="Close">×</button>
+                <h2 id="selfProfileModalTitle" style="margin:0 0 4px;font-size:1.15rem;color:#0f172a;">My Profile &amp; Security</h2>
+                <p style="margin:0;color:#64748b;font-size:12px;">Review your institution identifiers, update permitted details, or change your password with email OTP.</p>
+
+                <div class="sm-profile-header">
+                    {% if student_image %}<img id="selfHeaderImg" src="{{ student_image }}" alt="{{ student_name }}">{% endif %}
+                    <div>
+                        <strong id="selfHeaderName" style="display:block;font-size:0.98rem;color:#0f172a;">{{ student_name }}</strong>
+                        <span id="selfHeaderSub" style="font-size:0.82rem;color:#64748b;">PRN: {{ student_prn }} · {{ student_email or 'No email' }}</span>
+                    </div>
+                </div>
+
+                <div class="sm-tabs" role="tablist">
+                    <button type="button" class="sm-tab-btn active" data-self-tab="profile" role="tab" aria-selected="true">Profile Info</button>
+                    <button type="button" class="sm-tab-btn" data-self-tab="password" role="tab" aria-selected="false">Change Password (OTP)</button>
+                </div>
+
+                <div id="selfModalBanner" class="sm-notice" style="display:none;"></div>
+
+                <div class="sm-tab-panel active" id="selfTabProfile">
+                    <form onsubmit="return handleSelfProfileSave(event)">
+                        <div class="sm-field">
+                            <label for="selfEditName">Full Name <span style="color:#3867f4;font-weight:700;">(Editable)</span></label>
+                            <input type="text" id="selfEditName" value="{{ student_name }}" minlength="2" required />
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                            <div class="sm-field">
+                                <label for="selfRoPrn">PRN / Roll No (Read-only)</label>
+                                <input type="text" id="selfRoPrn" value="{{ student_prn }}" readonly style="background:#f1f5f9;color:#475569;cursor:not-allowed;" />
+                            </div>
+                            <div class="sm-field">
+                                <label for="selfRoEmail">Registered Email (Read-only)</label>
+                                <input type="email" id="selfRoEmail" value="{{ student_email }}" readonly style="background:#f1f5f9;color:#475569;cursor:not-allowed;" />
+                            </div>
+                            <div class="sm-field">
+                                <label for="selfRoCollegeId">College ID (Read-only)</label>
+                                <input type="text" id="selfRoCollegeId" value="{{ college_id }}" readonly style="background:#f1f5f9;color:#475569;cursor:not-allowed;" />
+                            </div>
+                            <div class="sm-field">
+                                <label for="selfRoClassId">Class ID (Read-only)</label>
+                                <input type="text" id="selfRoClassId" value="{{ classroom_id }}" readonly style="background:#f1f5f9;color:#475569;cursor:not-allowed;" />
+                            </div>
+                        </div>
+                        <div class="sm-info-row"><span>Classroom</span><strong id="selfRoClassroomName">{{ classroom_name }}</strong></div>
+                        <div class="sm-info-row"><span>Class Teacher</span><strong id="selfRoClassTeacher">{{ class_teacher or 'Not assigned' }}</strong></div>
+                        <div class="sm-info-row" style="margin-bottom:14px;"><span>Attendance</span><strong id="selfRoAttendance">{{ attendance_percent }}%</strong></div>
+                        <button type="submit" class="btn" id="selfProfileSaveBtn">Save Profile Changes</button>
+                    </form>
+                </div>
+
+                <div class="sm-tab-panel" id="selfTabPassword">
+                    <div class="sm-notice info">
+                        Security Verification: A 4-digit OTP is sent strictly to your registered email (<strong>{{ student_email }}</strong>).
+                    </div>
+                    <div id="selfPwStep1">
+                        <button type="button" class="btn" id="selfReqOtpBtn" onclick="requestSelfPwOtp()">Send 4-Digit OTP to My Email</button>
+                    </div>
+                    <form id="selfPwStep2" style="display:none;margin-top:10px;" onsubmit="return submitSelfPwChange(event)">
+                        <div class="sm-field">
+                            <label for="selfPwOtpInput">4-Digit Email OTP</label>
+                            <input type="text" id="selfPwOtpInput" class="sm-otp-input" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••" autocomplete="one-time-code" required />
+                        </div>
+                        <div class="sm-resend-row">
+                            <span id="selfPwTimerText"></span>
+                            <button type="button" class="btn secondary" id="selfPwResendBtn" onclick="resendSelfPwOtp()">Resend OTP</button>
+                        </div>
+                        <div class="sm-field">
+                            <label for="selfNewPw">New Password (min 6 chars)</label>
+                            <input type="password" id="selfNewPw" minlength="6" placeholder="Enter new password" required />
+                        </div>
+                        <div class="sm-field">
+                            <label for="selfConfirmPw">Confirm New Password</label>
+                            <input type="password" id="selfConfirmPw" minlength="6" placeholder="Re-enter new password" required />
+                        </div>
+                        <button type="submit" class="btn" id="selfUpdatePwBtn">Verify OTP &amp; Change Password</button>
+                    </form>
+                </div>
+            </div>
+        </div>
         {% endif %}
 
         <footer class="campusos-footer">
@@ -1814,29 +2010,208 @@
     <script>
         const _smClassId = {{ classroom_id | default('') | tojson }};
         const _smPrn = {{ student_prn | default('') | tojson }};
+        let _smPwChallengeId = "";
+        let _smPwResetToken = "";
+        let _smPwTimer = null;
+
+        function setSmStatus(msg, type) {
+            const st = document.getElementById("sm-status");
+            if (!msg) { st.style.display = "none"; return; }
+            st.style.display = "block";
+            st.className = "sm-notice " + (type || "info");
+            st.textContent = msg;
+        }
+        function switchSmTab(tabName) {
+            document.querySelectorAll("#studentManageModal .sm-tab-btn").forEach((b) => {
+                const active = b.dataset.smTab === tabName;
+                b.classList.toggle("active", active);
+                b.setAttribute("aria-selected", String(active));
+            });
+            document.getElementById("smTabInfo").classList.toggle("active", tabName === "info");
+            document.getElementById("smTabPassword").classList.toggle("active", tabName === "password");
+            document.getElementById("smTabDanger").classList.toggle("active", tabName === "danger");
+            setSmStatus("");
+        }
+        document.querySelectorAll("#studentManageModal .sm-tab-btn").forEach((b) => {
+            b.addEventListener("click", () => switchSmTab(b.dataset.smTab));
+        });
+        function resetSmPwState() {
+            if (_smPwTimer) { clearInterval(_smPwTimer); _smPwTimer = null; }
+            _smPwChallengeId = "";
+            _smPwResetToken = "";
+            document.getElementById("smPwStep1").style.display = "block";
+            document.getElementById("smPwStep2").style.display = "none";
+            document.getElementById("smPwStep3").style.display = "none";
+            document.getElementById("smPwOtpInput").value = "";
+            document.getElementById("sm-new-pw").value = "";
+            document.getElementById("sm-confirm-pw").value = "";
+        }
+        function openStudentProfileModal() {
+            resetSmPwState();
+            switchSmTab("info");
+            document.getElementById("studentManageModal").classList.add("active");
+        }
+        function closeStudentProfileModal() {
+            document.getElementById("studentManageModal").classList.remove("active");
+            resetSmPwState();
+        }
+        document.getElementById("studentManageModal")?.addEventListener("click", (e) => {
+            if (e.target.id === "studentManageModal") closeStudentProfileModal();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeStudentProfileModal();
+        });
+        document.getElementById("smPwOtpInput")?.addEventListener("input", function () {
+            this.value = this.value.replace(/\D/g, "").slice(0, 4);
+        });
+        function startSmPwCountdown(sec) {
+            if (_smPwTimer) clearInterval(_smPwTimer);
+            let left = Math.max(0, parseInt(sec, 10) || 0);
+            const btn = document.getElementById("smPwResendBtn");
+            const lbl = document.getElementById("smPwTimerText");
+            const tick = () => {
+                if (left > 0) {
+                    btn.disabled = true;
+                    btn.textContent = `Resend OTP (${left}s)`;
+                    lbl.textContent = `Resend available in ${left}s`;
+                    left -= 1;
+                } else {
+                    btn.disabled = false;
+                    btn.textContent = "Resend OTP";
+                    lbl.textContent = "Student did not receive the code?";
+                    clearInterval(_smPwTimer);
+                    _smPwTimer = null;
+                }
+            };
+            tick();
+            if (left > 0) _smPwTimer = setInterval(tick, 1000);
+        }
         async function handleStudentEdit(e) {
             e.preventDefault();
-            const st = document.getElementById("sm-status");
+            const btn = document.getElementById("sm-edit-btn");
+            btn.disabled = true;
             const fd = new FormData();
             fd.append("student_name", document.getElementById("sm-name").value);
             fd.append("email", document.getElementById("sm-email").value);
-            const res = await fetch(`/api/classroom/${encodeURIComponent(_smClassId)}/student/${encodeURIComponent(_smPrn)}/edit`, { method: "POST", body: fd });
-            const data = await res.json();
-            st.style.color = res.ok && data.success ? "#15803d" : "#b91c1c";
-            st.textContent = data.message || data.detail || "Done";
-            if (res.ok && data.success) setTimeout(() => location.reload(), 600);
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_smClassId)}/student/${encodeURIComponent(_smPrn)}/edit`, { method: "POST", body: fd });
+                const data = await res.json();
+                setSmStatus(data.message || data.detail || "Done", res.ok && data.success ? "success" : "error");
+                if (res.ok && data.success) setTimeout(() => location.reload(), 600);
+            } catch (err) {
+                setSmStatus("Network error.", "error");
+            } finally {
+                btn.disabled = false;
+            }
             return false;
+        }
+        async function requestStudentPwOtp() {
+            const btn = document.getElementById("smRequestOtpBtn");
+            btn.disabled = true;
+            btn.textContent = "Sending OTP...";
+            setSmStatus("");
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_smClassId)}/student/${encodeURIComponent(_smPrn)}/password-otp/request`, { method: "POST" });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    _smPwChallengeId = data.challenge_id;
+                    document.getElementById("smPwStep1").style.display = "none";
+                    document.getElementById("smPwStep2").style.display = "block";
+                    setSmStatus(data.message, "success");
+                    startSmPwCountdown(data.cooldown_seconds || 45);
+                    document.getElementById("smPwOtpInput").focus();
+                } else {
+                    setSmStatus(data.detail || "Failed to send OTP.", "error");
+                    if (data.retry_after) {
+                        document.getElementById("smPwStep1").style.display = "none";
+                        document.getElementById("smPwStep2").style.display = "block";
+                        startSmPwCountdown(data.retry_after);
+                    }
+                }
+            } catch (err) {
+                setSmStatus("Network error while sending OTP.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Send 4-Digit OTP to Student Email";
+            }
+        }
+        async function resendStudentPwOtp() {
+            const btn = document.getElementById("smPwResendBtn");
+            btn.disabled = true;
+            btn.textContent = "Sending...";
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_smClassId)}/student/${encodeURIComponent(_smPrn)}/password-otp/resend`, { method: "POST" });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    _smPwChallengeId = data.challenge_id;
+                    setSmStatus(data.message || "New OTP sent.", "success");
+                    startSmPwCountdown(data.cooldown_seconds || 45);
+                } else {
+                    setSmStatus(data.detail || "Unable to resend OTP.", "error");
+                    if (data.retry_after) startSmPwCountdown(data.retry_after);
+                    else { btn.disabled = false; btn.textContent = "Resend OTP"; }
+                }
+            } catch (err) {
+                setSmStatus("Network error.", "error");
+                btn.disabled = false;
+                btn.textContent = "Resend OTP";
+            }
+        }
+        async function verifyStudentPwOtp() {
+            const otp = document.getElementById("smPwOtpInput").value.trim();
+            if (!/^\d{4}$/.test(otp)) {
+                setSmStatus("Please enter a valid 4-digit numeric OTP.", "error");
+                return;
+            }
+            const btn = document.getElementById("smVerifyOtpBtn");
+            btn.disabled = true;
+            btn.textContent = "Verifying...";
+            const fd = new FormData();
+            fd.append("challenge_id", _smPwChallengeId);
+            fd.append("otp_code", otp);
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_smClassId)}/student/${encodeURIComponent(_smPrn)}/password-otp/verify`, { method: "POST", body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    _smPwResetToken = data.reset_token;
+                    if (_smPwTimer) { clearInterval(_smPwTimer); _smPwTimer = null; }
+                    document.getElementById("smPwStep2").style.display = "none";
+                    document.getElementById("smPwStep3").style.display = "block";
+                    setSmStatus(data.message, "success");
+                    document.getElementById("sm-new-pw").focus();
+                } else {
+                    setSmStatus(data.detail || "OTP verification failed.", "error");
+                }
+            } catch (err) {
+                setSmStatus("Network error during verification.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Verify OTP & Unlock";
+            }
         }
         async function handleStudentResetPw(e) {
             e.preventDefault();
-            const st = document.getElementById("sm-status");
+            const pw = document.getElementById("sm-new-pw").value;
+            const confirmPw = document.getElementById("sm-confirm-pw").value;
+            if (pw !== confirmPw) {
+                setSmStatus("Passwords do not match.", "error");
+                return false;
+            }
+            const btn = document.getElementById("smUpdatePwBtn");
+            btn.disabled = true;
             const fd = new FormData();
-            fd.append("new_password", document.getElementById("sm-new-pw").value);
-            const res = await fetch(`/api/classroom/${encodeURIComponent(_smClassId)}/student/${encodeURIComponent(_smPrn)}/reset-password`, { method: "POST", body: fd });
-            const data = await res.json();
-            st.style.color = res.ok && data.success ? "#15803d" : "#b91c1c";
-            st.textContent = data.message || data.detail || "Done";
-            if (res.ok && data.success) document.getElementById("sm-new-pw").value = "";
+            fd.append("new_password", pw);
+            fd.append("reset_token", _smPwResetToken);
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_smClassId)}/student/${encodeURIComponent(_smPrn)}/reset-password`, { method: "POST", body: fd });
+                const data = await res.json();
+                setSmStatus(data.message || data.detail || "Done", res.ok && data.success ? "success" : "error");
+                if (res.ok && data.success) resetSmPwState();
+            } catch (err) {
+                setSmStatus("Network error.", "error");
+            } finally {
+                btn.disabled = false;
+            }
             return false;
         }
         async function handleStudentDelete() {
@@ -1844,24 +2219,217 @@
             const res = await fetch(`/api/classroom/${encodeURIComponent(_smClassId)}/student/${encodeURIComponent(_smPrn)}`, { method: "DELETE" });
             const data = await res.json();
             if (res.ok && data.success) { window.location.href = `/classroom/${encodeURIComponent(_smClassId)}`; }
-            else { document.getElementById("sm-status").textContent = data.detail || "Delete failed."; }
+            else { setSmStatus(data.detail || "Delete failed.", "error"); }
         }
     </script>
     {% elif current_role == 'student' %}
     <script>
-        async function handleStudentSelfPw(e) {
+        let _selfPwChallengeId = "";
+        let _selfPwTimer = null;
+
+        function setSelfBanner(msg, type) {
+            const el = document.getElementById("selfModalBanner");
+            if (!msg) { el.style.display = "none"; return; }
+            el.style.display = "block";
+            el.className = "sm-notice " + (type || "info");
+            el.textContent = msg;
+        }
+        function switchSelfTab(tab) {
+            document.querySelectorAll("#studentSelfProfileModal .sm-tab-btn").forEach((b) => {
+                const active = b.dataset.selfTab === tab;
+                b.classList.toggle("active", active);
+                b.setAttribute("aria-selected", String(active));
+            });
+            document.getElementById("selfTabProfile").classList.toggle("active", tab === "profile");
+            document.getElementById("selfTabPassword").classList.toggle("active", tab === "password");
+            setSelfBanner("");
+        }
+        document.querySelectorAll("#studentSelfProfileModal .sm-tab-btn").forEach((b) => {
+            b.addEventListener("click", () => switchSelfTab(b.dataset.selfTab));
+        });
+        function resetSelfPwState() {
+            if (_selfPwTimer) { clearInterval(_selfPwTimer); _selfPwTimer = null; }
+            _selfPwChallengeId = "";
+            document.getElementById("selfPwStep1").style.display = "block";
+            document.getElementById("selfPwStep2").style.display = "none";
+            document.getElementById("selfPwOtpInput").value = "";
+            document.getElementById("selfNewPw").value = "";
+            document.getElementById("selfConfirmPw").value = "";
+        }
+        async function openSelfProfileModal() {
+            resetSelfPwState();
+            switchSelfTab("profile");
+            document.getElementById("studentSelfProfileModal").classList.add("active");
+            try {
+                const res = await fetch("/api/student/profile");
+                if (res.ok) {
+                    const data = await res.json();
+                    const p = data.profile || {};
+                    if (p.student_name) {
+                        document.getElementById("selfEditName").value = p.student_name;
+                        document.getElementById("selfHeaderName").textContent = p.student_name;
+                    }
+                    if (p.prn) document.getElementById("selfRoPrn").value = p.prn;
+                    if (p.email) document.getElementById("selfRoEmail").value = p.email;
+                    if (p.college_id !== undefined) document.getElementById("selfRoCollegeId").value = p.college_id;
+                    if (p.classroom_id !== undefined) document.getElementById("selfRoClassId").value = p.classroom_id;
+                    if (p.classroom_name) document.getElementById("selfRoClassroomName").textContent = p.classroom_name;
+                    if (p.class_teacher) document.getElementById("selfRoClassTeacher").textContent = p.class_teacher;
+                    if (p.attendance_percent !== undefined) document.getElementById("selfRoAttendance").textContent = `${p.attendance_percent}%`;
+                }
+            } catch (err) { /* ignore transient refresh errors */ }
+        }
+        function closeSelfProfileModal() {
+            document.getElementById("studentSelfProfileModal").classList.remove("active");
+            resetSelfPwState();
+        }
+        document.getElementById("studentSelfProfileModal")?.addEventListener("click", (e) => {
+            if (e.target.id === "studentSelfProfileModal") closeSelfProfileModal();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeSelfProfileModal();
+        });
+        document.getElementById("selfPwOtpInput")?.addEventListener("input", function () {
+            this.value = this.value.replace(/\D/g, "").slice(0, 4);
+        });
+        function startSelfPwCountdown(sec) {
+            if (_selfPwTimer) clearInterval(_selfPwTimer);
+            let left = Math.max(0, parseInt(sec, 10) || 0);
+            const btn = document.getElementById("selfPwResendBtn");
+            const lbl = document.getElementById("selfPwTimerText");
+            const tick = () => {
+                if (left > 0) {
+                    btn.disabled = true;
+                    btn.textContent = `Resend OTP (${left}s)`;
+                    lbl.textContent = `Resend available in ${left}s`;
+                    left -= 1;
+                } else {
+                    btn.disabled = false;
+                    btn.textContent = "Resend OTP";
+                    lbl.textContent = "Didn't receive the code?";
+                    clearInterval(_selfPwTimer);
+                    _selfPwTimer = null;
+                }
+            };
+            tick();
+            if (left > 0) _selfPwTimer = setInterval(tick, 1000);
+        }
+        async function handleSelfProfileSave(e) {
             e.preventDefault();
-            const st = document.getElementById("self-pw-status");
+            const btn = document.getElementById("selfProfileSaveBtn");
+            const nameVal = document.getElementById("selfEditName").value.trim();
+            btn.disabled = true;
+            btn.textContent = "Saving...";
             const fd = new FormData();
-            fd.append("current_password", document.getElementById("self-cur-pw").value);
-            fd.append("new_password", document.getElementById("self-new-pw").value);
-            const res = await fetch("/api/account/change-password", { method: "POST", body: fd });
-            const data = await res.json();
-            st.style.color = res.ok && data.success ? "#15803d" : "#b91c1c";
-            st.textContent = data.message || data.detail || "Done";
-            if (res.ok && data.success) {
-                document.getElementById("self-cur-pw").value = "";
-                document.getElementById("self-new-pw").value = "";
+            fd.append("student_name", nameVal);
+            try {
+                const res = await fetch("/api/student/profile/update", { method: "POST", body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    setSelfBanner(data.message || "Profile updated.", "success");
+                    const updatedName = (data.profile && data.profile.student_name) || nameVal;
+                    document.getElementById("selfHeaderName").textContent = updatedName;
+                    const heroHeading = document.getElementById("hero-heading");
+                    if (heroHeading) heroHeading.textContent = `Welcome back, ${updatedName}`;
+                    const navName = document.querySelector("#profileTrigger .avatar-meta strong");
+                    if (navName) navName.textContent = updatedName;
+                } else {
+                    setSelfBanner(data.detail || "Failed to update profile.", "error");
+                }
+            } catch (err) {
+                setSelfBanner("Network error while saving profile.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Save Profile Changes";
+            }
+            return false;
+        }
+        async function requestSelfPwOtp() {
+            const btn = document.getElementById("selfReqOtpBtn");
+            btn.disabled = true;
+            btn.textContent = "Sending OTP...";
+            setSelfBanner("");
+            try {
+                const res = await fetch("/api/student/password-otp/request", { method: "POST" });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    _selfPwChallengeId = data.challenge_id;
+                    document.getElementById("selfPwStep1").style.display = "none";
+                    document.getElementById("selfPwStep2").style.display = "block";
+                    setSelfBanner(data.message, "success");
+                    startSelfPwCountdown(data.cooldown_seconds || 45);
+                    document.getElementById("selfPwOtpInput").focus();
+                } else {
+                    setSelfBanner(data.detail || "Unable to send OTP.", "error");
+                    if (data.retry_after) {
+                        document.getElementById("selfPwStep1").style.display = "none";
+                        document.getElementById("selfPwStep2").style.display = "block";
+                        startSelfPwCountdown(data.retry_after);
+                    }
+                }
+            } catch (err) {
+                setSelfBanner("Network error while requesting OTP.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Send 4-Digit OTP to My Email";
+            }
+        }
+        async function resendSelfPwOtp() {
+            const btn = document.getElementById("selfPwResendBtn");
+            btn.disabled = true;
+            btn.textContent = "Sending...";
+            try {
+                const res = await fetch("/api/student/password-otp/resend", { method: "POST" });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    _selfPwChallengeId = data.challenge_id;
+                    setSelfBanner(data.message || "New OTP sent.", "success");
+                    startSelfPwCountdown(data.cooldown_seconds || 45);
+                } else {
+                    setSelfBanner(data.detail || "Unable to resend OTP.", "error");
+                    if (data.retry_after) startSelfPwCountdown(data.retry_after);
+                    else { btn.disabled = false; btn.textContent = "Resend OTP"; }
+                }
+            } catch (err) {
+                setSelfBanner("Network error.", "error");
+                btn.disabled = false;
+                btn.textContent = "Resend OTP";
+            }
+        }
+        async function submitSelfPwChange(e) {
+            e.preventDefault();
+            const otp = document.getElementById("selfPwOtpInput").value.trim();
+            const pw = document.getElementById("selfNewPw").value;
+            const confirmPw = document.getElementById("selfConfirmPw").value;
+            if (!/^\d{4}$/.test(otp)) {
+                setSelfBanner("Please enter a valid 4-digit numeric OTP.", "error");
+                return false;
+            }
+            if (pw !== confirmPw) {
+                setSelfBanner("Passwords do not match.", "error");
+                return false;
+            }
+            const btn = document.getElementById("selfUpdatePwBtn");
+            btn.disabled = true;
+            btn.textContent = "Updating...";
+            const fd = new FormData();
+            fd.append("challenge_id", _selfPwChallengeId);
+            fd.append("otp_code", otp);
+            fd.append("new_password", pw);
+            try {
+                const res = await fetch("/api/student/password-change", { method: "POST", body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    setSelfBanner(data.message || "Password updated successfully.", "success");
+                    resetSelfPwState();
+                } else {
+                    setSelfBanner(data.detail || "Failed to update password.", "error");
+                }
+            } catch (err) {
+                setSelfBanner("Network error while updating password.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Verify OTP & Change Password";
             }
             return false;
         }
