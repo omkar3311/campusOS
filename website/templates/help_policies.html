@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F6F8FC" />
+  <title>Help &amp; Policies · CampusOS</title>
+  <link rel="icon" href="/static/icon.ico" type="image/x-icon" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/components.css" />
+  <link rel="stylesheet" href="/static/css/layout.css" />
+  <style>
+    .hp-shell {
+      flex: 1;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 36px 28px 64px;
+    }
+
+    .hp-hero {
+      padding: 32px;
+      border-radius: var(--cos-radius-xl);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.88), rgba(238, 244, 255, 0.82));
+      backdrop-filter: var(--cos-blur);
+      -webkit-backdrop-filter: var(--cos-blur);
+      border: 1px solid var(--cos-border);
+      box-shadow: var(--cos-shadow-md), inset 0 1px 0 var(--cos-border-highlight);
+      margin-bottom: 24px;
+    }
+
+    .hp-hero__eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: var(--cos-radius-pill);
+      background: var(--cos-primary-soft);
+      border: 1px solid var(--cos-primary-border);
+      color: #1D4ED8;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .hp-hero h1 {
+      margin: 0 0 10px;
+      font-family: var(--cos-font-display);
+      font-size: clamp(26px, 3.6vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--cos-text);
+      line-height: 1.15;
+    }
+
+    .hp-hero p {
+      margin: 0;
+      max-width: 720px;
+      color: var(--cos-muted);
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    .hp-tabs {
+      position: sticky;
+      top: calc(var(--cos-nav-height) + 12px);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px;
+      margin-bottom: 28px;
+      border-radius: var(--cos-radius-md);
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: var(--cos-blur);
+      -webkit-backdrop-filter: var(--cos-blur);
+      border: 1px solid var(--cos-border);
+      box-shadow: var(--cos-shadow-sm);
+    }
+
+    .hp-tab {
+      padding: 8px 14px;
+      border-radius: var(--cos-radius-sm);
+      color: var(--cos-secondary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      transition: background-color var(--cos-transition), color var(--cos-transition), border-color var(--cos-transition);
+    }
+
+    .hp-tab:hover,
+    .hp-tab:focus-visible {
+      outline: none;
+      color: var(--cos-text);
+      background: rgba(56, 103, 244, 0.08);
+    }
+
+    .hp-tab.is-active {
+      background: var(--cos-primary-soft);
+      border-color: var(--cos-primary-border);
+      color: #1D4ED8;
+    }
+
+    .hp-sections {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .hp-section {
+      scroll-margin-top: 136px;
+    }
+
+    .hp-section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--cos-border);
+    }
+
+    .hp-section-head h2 {
+      margin: 0;
+      font-family: var(--cos-font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--cos-text);
+    }
+
+    .hp-section-head p {
+      margin: 4px 0 0;
+      color: var(--cos-muted);
+      font-size: 13.5px;
+    }
+
+    .hp-prose-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .hp-prose-item {
+      padding: 18px;
+      border-radius: var(--cos-radius-md);
+      background: rgba(241, 245, 252, 0.70);
+      border: 1px solid var(--cos-border);
+    }
+
+    .hp-prose-item h3 {
+      margin: 0 0 8px;
+      font-family: var(--cos-font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cos-text);
+    }
+
+    .hp-prose-item p,
+    .hp-prose-item li {
+      margin: 0;
+      color: var(--cos-text-secondary);
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+
+    .hp-prose-item ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hp-support-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .hp-form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .hp-side-box {
+      padding: 20px;
+      border-radius: var(--cos-radius-md);
+      background: rgba(241, 245, 252, 0.76);
+      border: 1px solid var(--cos-border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hp-side-box h3 {
+      margin: 0;
+      font-family: var(--cos-font-display);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .hp-side-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--cos-text-secondary);
+    }
+
+    .hp-side-list li {
+      padding: 10px 12px;
+      border-radius: var(--cos-radius-sm);
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--cos-border);
+    }
+
+    .hp-side-list strong {
+      display: block;
+      color: var(--cos-text);
+      margin-bottom: 2px;
+      font-size: 12.5px;
+    }
+
+    .hp-faq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .hp-faq-item {
+      border-radius: var(--cos-radius-md);
+      background: rgba(241, 245, 252, 0.66);
+      border: 1px solid var(--cos-border);
+      overflow: hidden;
+    }
+
+    .hp-faq-item summary {
+      list-style: none;
+      padding: 15px 18px;
+      font-family: var(--cos-font-display);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--cos-text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hp-faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .hp-faq-item summary::after {
+      content: "+";
+      font-family: var(--cos-font-mono);
+      font-size: 16px;
+      color: var(--cos-primary);
+      flex-shrink: 0;
+    }
+
+    .hp-faq-item[open] summary::after {
+      content: "-";
+    }
+
+    .hp-faq-item[open] summary {
+      border-bottom: 1px solid var(--cos-border);
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .hp-faq-body {
+      padding: 14px 18px;
+      font-size: 13.5px;
+      color: var(--cos-text-secondary);
+      line-height: 1.65;
+    }
+
+    .hp-hp-trap {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (max-width: 960px) {
+      .hp-prose-grid,
+      .hp-support-grid,
+      .hp-faq-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .hp-shell {
+        padding: 24px 16px 48px;
+      }
+
+      .hp-hero {
+        padding: 22px;
+      }
+
+      .hp-tabs {
+        top: calc(var(--cos-nav-height-mobile) + 8px);
+      }
+
+      .hp-form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="cos-warm-page">
+  {% set topbar_variant = 'help' %}
+  {% include "partials/_topbar.html" %}
+
+  <main class="hp-shell">
+    <section class="hp-hero" aria-labelledby="hpTitle">
+      <div class="hp-hero__eyebrow">CampusOS Trust &amp; Documentation</div>
+      <h1 id="hpTitle">Help &amp; Policies Center</h1>
+      <p>
+        Review how CampusOS handles campus data, institution terms of use, step-by-step guidance for onboarding and OTP security, and direct technical support.
+      </p>
+    </section>
+
+    <nav class="hp-tabs" aria-label="Help and policies sections">
+      <a class="hp-tab is-active" href="#privacy-policy">Privacy Policy</a>
+      <a class="hp-tab" href="#terms">Terms &amp; Conditions</a>
+      <a class="hp-tab" href="#support">Support</a>
+      <a class="hp-tab" href="#help">Help Center</a>
+    </nav>
+
+    <div class="hp-sections">
+      <!-- ================================================================ -->
+      <!-- A. PRIVACY POLICY                                                -->
+      <!-- ================================================================ -->
+      <section class="cos-card hp-section" id="privacy-policy" aria-labelledby="privacyHeading">
+        <div class="hp-section-head">
+          <div>
+            <h2 id="privacyHeading">Privacy Policy</h2>
+            <p>Overview of account data, verification workflows, storage, and external processors used by CampusOS.</p>
+          </div>
+          <span class="cos-badge cos-badge--warning">Initial Draft · Requires Legal Confirmation</span>
+        </div>
+
+        <div class="cos-alert cos-alert--warning" role="note">
+          <span>
+            <strong>Draft Notice:</strong> This Privacy Policy describes the data handling implemented in the current CampusOS codebase. Final institutional legal entity details, retention schedules, and jurisdiction-specific regulatory clauses require institutional legal review before production deployment.
+          </span>
+        </div>
+
+        <div class="hp-prose-grid">
+          <article class="hp-prose-item">
+            <h3>1. Information Collected &amp; Profiles</h3>
+            <p>CampusOS collects only the information entered during institutional onboarding, classroom administration, and AI workspace use:</p>
+            <ul>
+              <li><strong>Students:</strong> Full name, PRN / roll number, email address, hashed password, college ID, classroom ID, uploaded profile photograph, and classroom attendance logs.</li>
+              <li><strong>Teachers &amp; HODs:</strong> Name, email address, role (<span class="cos-mono">teacher</span> or <span class="cos-mono">hod</span>), college association, hashed password, and optional onboarding photo during invite verification.</li>
+              <li><strong>Session &amp; Security State:</strong> HttpOnly JWT session cookies (<span class="cos-mono">campusos_token</span>, <span class="cos-mono">campusos_pending_auth</span>) and short-lived hashed 4-digit OTP challenge records.</li>
+            </ul>
+          </article>
+
+          <article class="hp-prose-item">
+            <h3>2. How Information Is Used</h3>
+            <ul>
+              <li>Authenticating student, teacher, and HOD sessions and enforcing role hierarchy permissions.</li>
+              <li>Sending 4-digit Email OTP codes for student/teacher invitations, HOD two-step sign-in, and password updates.</li>
+              <li>Supporting classroom approval workflows where teachers review student registrations and HODs review faculty registrations.</li>
+              <li>Powering authorized Attendance, Learning, Career/Resume, and Campus Inquiry AI workflows.</li>
+            </ul>
+          </article>
+
+          <article class="hp-prose-item">
+            <h3>3. Data Storage &amp; Security Controls</h3>
+            <ul>
+              <li>Passwords and 4-digit Email OTP codes are stored using cryptographic hashes—not plaintext—and OTP verification uses attempt limits (5), 5-minute expiry, and 45-second resend cooldowns.</li>
+              <li>Session tokens are delivered in HttpOnly <span class="cos-mono">SameSite=Lax</span> cookies (with <span class="cos-mono">Secure</span> flag when <span class="cos-mono">APP_ENV=production</span> or <span class="cos-mono">COOKIE_SECURE=true</span>).</li>
+              <li>Pending registrations remain isolated in <span class="cos-mono">campusos_pending</span> until approved by an authorized teacher or HOD.</li>
+            </ul>
+          </article>
+
+          <article class="hp-prose-item">
+            <h3>4. Third-Party Services Actually Used</h3>
+            <p>Depending on your server environment configuration, CampusOS integrates with:</p>
+            <ul>
+              <li><strong>Supabase:</strong> Relational database tables and image/photo object storage.</li>
+              <li><strong>Configured SMTP Provider:</strong> Delivering OTP verification codes, invite links, approval notifications, and support tickets.</li>
+              <li><strong>LLM &amp; Embedding Services:</strong> Groq API, Google Gemini fallback, and local/configured sentence-transformer embeddings for AI agents.</li>
+              <li><strong>Frontend &amp; Utility Services:</strong> Google Fonts / Chart.js / WebGL CDNs and QR code rendering via <span class="cos-mono">api.qrserver.com</span> on invitation screens.</li>
+            </ul>
+          </article>
+
+          <article class="hp-prose-item">
+            <h3>5. Data Retention &amp; Deletion</h3>
+            <p>
+              Temporary OTP challenges and pre-verification staged files are short-lived and cleaned up upon completion or rejection. Active academic, attendance, and approval audit records persist in your institution's Supabase database until updated or removed by authorized faculty/HOD administrators.
+            </p>
+            <p style="margin-top:8px;color:var(--cos-warning-text);font-size:12.5px;">
+              Requires confirmation: Specific statutory retention durations and institutional data-erasure SLA should be inserted by your institution prior to rollout.
+            </p>
+          </article>
+
+          <article class="hp-prose-item">
+            <h3>6. Privacy Questions &amp; Contact</h3>
+            <p>
+              For account corrections, data questions, or privacy requests, please use the <a href="#support" style="color:var(--cos-primary);font-weight:600;">Support Form</a> below with category <strong>Privacy &amp; Data Request</strong> or contact your institution's HOD / CampusOS administrator.
+            </p>
+            <p style="margin-top:8px;color:var(--cos-warning-text);font-size:12.5px;">
+              Requires confirmation: Add dedicated Institutional Data Protection Officer / official legal mailing address when finalizing for production.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- B. TERMS & CONDITIONS                                            -->
+      <!-- ================================================================ -->
+      <section class="cos-card hp-section" id="terms" aria-labelledby="termsHeading">
+        <div class="hp-section-head">
+          <div>
+            <h2 id="termsHeading">Terms &amp; Conditions</h2>
+            <p>Usage expectations for students, faculty, HOD administrators, and participating institutions.</p>
+          </div>
+          <span class="cos-badge cos-badge--warning">Initial Draft · Requires Legal Confirmation</span>
+        </div>
+
+        <div class="hp-prose-grid">
+          <article class="hp-prose-item">
+            <h3>1. Acceptable Use</h3>
+            <p>
+              CampusOS is intended solely for authorized academic administration, classroom attendance, student learning assistance, career preparation, and official campus inquiries. Automated scraping, brute-force credential probing, OTP replay attempts, or unauthorized impersonation are strictly prohibited.
+            </p>
+          </article>
+
+          <article class="hp-prose-item">
+            <h3>2. Account Responsibilities</h3>
+            <p>
+              Users must register using accurate academic details and a valid email address they personally control. Keep your password, session, and single-use 4-digit OTP codes confidential. Never share password-change OTPs except when confirming a teacher-assisted reset you intentionally requested.
+            </p>
+          </article>
+
+          <article class="hp-prose-item">
+            <h3>3. Student &amp; Faculty Responsibilities</h3>
+            <ul>
+              <li><strong>Students:</strong> Verify your email honestly during classroom invitations, maintain accurate profile details, and review attendance/learning outputs responsibly.</li>
+              <li><strong>Faculty / Teachers:</strong> Review pending student applications carefully (including identity photo and PRN) before approving classroom access, and only initiate student password resets with the student's direct OTP confirmation.</li>
+            </ul>
+          </article>
+
+          <article class="hp-prose-item">
+            <h3>4. Institution &amp; HOD Responsibilities</h3>
+            <p>
+              Heads of Department (HODs) and institutional administrators control faculty onboarding approvals, staff directory permissions, and classroom governance. Institutions are responsible for configuring production secrets (<span class="cos-mono">JWT_SECRET</span>, <span class="cos-mono">SMTP_*</span>, <span class="cos-mono">SUPPORT_EMAIL</span>, Supabase credentials) securely and reviewing legal compliance for their jurisdiction.
+            </p>
+          </article>
+
+          <article class="hp-prose-item">
+            <h3>5. Service Availability &amp; AI Outputs</h3>
+            <p>
+              Platform availability depends on your hosting environment, database connectivity, SMTP provider, and third-party AI APIs. AI-generated study, career, and inquiry responses are advisory aids and should be verified alongside official institutional guidance.
+            </p>
+          </article>
+
+          <article class="hp-prose-item">
+            <h3>6. Suspension, Changes &amp; Contact</h3>
+            <p>
+              Authorized HODs or system operators may reject, suspend, or remove accounts that violate campus policies or misuse credentials. Terms may be updated as CampusOS evolves (effective date &amp; governing jurisdiction: <em>requires institutional confirmation</em>). Reach us via the <a href="#support" style="color:var(--cos-primary);font-weight:600;">Support section</a> below.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- C. SUPPORT                                                       -->
+      <!-- ================================================================ -->
+      <section class="cos-card hp-section" id="support" aria-labelledby="supportHeading">
+        <div class="hp-section-head">
+          <div>
+            <h2 id="supportHeading">Support</h2>
+            <p>Send a message directly to the configured CampusOS support team via verified SMTP delivery.</p>
+          </div>
+          {% if support_configured %}
+          <span class="cos-badge cos-badge--success">Support Routing Configured</span>
+          {% else %}
+          <span class="cos-badge cos-badge--warning">SUPPORT_EMAIL Required</span>
+          {% endif %}
+        </div>
+
+        {% if not support_configured %}
+        <div class="cos-alert cos-alert--warning" role="alert">
+          <span>
+            <strong>Configuration Required:</strong> <span class="cos-mono">SUPPORT_EMAIL</span> is not currently configured in the server environment. Support messages cannot be delivered until an administrator sets <span class="cos-mono">SUPPORT_EMAIL</span> alongside valid SMTP credentials.
+          </span>
+        </div>
+        {% endif %}
+
+        {% if support_success %}
+        <div class="cos-alert cos-alert--success" role="status">{{ support_success }}</div>
+        {% endif %}
+        {% if support_error %}
+        <div class="cos-alert cos-alert--error" role="alert">{{ support_error }}</div>
+        {% endif %}
+
+        <div id="supportDynamicAlert" class="cos-alert" style="display:none;" role="status"></div>
+
+        <div class="hp-support-grid">
+          <form id="supportContactForm" method="post" action="/help-center/support" novalidate>
+            <input type="hidden" name="support_token" value="{{ support_csrf_token }}" />
+            <div class="hp-hp-trap" aria-hidden="true">
+              <label for="company_website">Leave this field empty</label>
+              <input type="text" id="company_website" name="company_website" tabindex="-1" autocomplete="off" value="" />
+            </div>
+
+            <div class="hp-form-row">
+              <div class="cos-field">
+                <label class="cos-label" for="supportName">Full Name <span class="cos-req">*</span></label>
+                <input
+                  class="cos-input"
+                  id="supportName"
+                  name="name"
+                  type="text"
+                  required
+                  minlength="2"
+                  maxlength="100"
+                  placeholder="Enter your name"
+                  value="{{ form_data.name if form_data is defined and form_data else (auth_user.get('name', '') if auth_user else '') }}"
+                />
+              </div>
+
+              <div class="cos-field">
+                <label class="cos-label" for="supportEmail">Email Address <span class="cos-req">*</span></label>
+                <input
+                  class="cos-input"
+                  id="supportEmail"
+                  name="email"
+                  type="email"
+                  required
+                  maxlength="254"
+                  placeholder="you@institution.edu"
+                  value="{{ form_data.email if form_data is defined and form_data else (auth_user.get('email', '') if auth_user else '') }}"
+                />
+              </div>
+            </div>
+
+            <div class="hp-form-row">
+              <div class="cos-field">
+                <label class="cos-label" for="supportCategory">Issue Category <span class="cos-req">*</span></label>
+                {% set sel_cat = form_data.category if form_data is defined and form_data else '' %}
+                <select class="cos-select" id="supportCategory" name="category" required>
+                  <option value="" disabled {% if not sel_cat %}selected{% endif %}>Select an issue category</option>
+                  {% for cat in support_categories %}
+                  <option value="{{ cat }}" {% if sel_cat == cat %}selected{% endif %}>{{ cat }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="cos-field">
+                <label class="cos-label" for="supportSubject">Subject <span class="cos-req">*</span></label>
+                <input
+                  class="cos-input"
+                  id="supportSubject"
+                  name="subject"
+                  type="text"
+                  required
+                  minlength="3"
+                  maxlength="150"
+                  placeholder="Short summary of your issue"
+                  value="{{ form_data.subject if form_data is defined and form_data else '' }}"
+                />
+              </div>
+            </div>
+
+            <div class="cos-field">
+              <label class="cos-label" for="supportMessage">Message <span class="cos-req">*</span></label>
+              <textarea
+                class="cos-textarea"
+                id="supportMessage"
+                name="message"
+                required
+                minlength="10"
+                maxlength="3000"
+                placeholder="Describe what happened, which role/page you were using, and any College ID or Class ID (never include passwords or OTP codes)..."
+              >{{ form_data.message if form_data is defined and form_data else '' }}</textarea>
+              <span class="cos-hint">Do not include passwords or 4-digit OTP codes in support messages.</span>
+            </div>
+
+            <button type="submit" class="cos-btn cos-btn--primary cos-btn--lg" id="supportSubmitBtn">
+              Send Support Request
+            </button>
+          </form>
+
+          <aside class="hp-side-box" aria-label="Support guidelines">
+            <h3>Before You Submit</h3>
+            <ul class="hp-side-list">
+              <li>
+                <strong>Direct Reply-To Enabled</strong>
+                Your email address is set as the <span class="cos-mono">Reply-To</span> header so the support team can reply directly to your inbox.
+              </li>
+              <li>
+                <strong>Pending Approval Questions</strong>
+                Include your College ID and Class ID (visible after OTP verification) so faculty or HODs can locate your request faster.
+              </li>
+              <li>
+                <strong>Security &amp; Abuse Protection</strong>
+                Support submissions are rate-limited and validated server-side. Recipients are fixed strictly via server <span class="cos-mono">SUPPORT_EMAIL</span> configuration.
+              </li>
+            </ul>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- D. HELP CENTER                                                   -->
+      <!-- ================================================================ -->
+      <section class="cos-card hp-section" id="help" aria-labelledby="helpHeading">
+        <div class="hp-section-head">
+          <div>
+            <h2 id="helpHeading">Help Center &amp; FAQs</h2>
+            <p>Practical answers covering authentication, OTP security, approvals, and CampusOS modules.</p>
+          </div>
+          <span class="cos-badge cos-badge--cyan">Platform Guide</span>
+        </div>
+
+        <div class="hp-faq-grid">
+          <details class="hp-faq-item" open>
+            <summary>How do Student login and registration work?</summary>
+            <div class="hp-faq-body">
+              Students join a classroom through a teacher's invitation link or QR code (<span class="cos-mono">/student/invite/&lt;college_id&gt;/&lt;classroom_id&gt;</span>), upload their photo, submit their details, and verify their email via a 4-digit OTP. Once approved by the classroom teacher, students log in on <span class="cos-mono">/login</span> using their <strong>College ID</strong>, <strong>Class ID</strong>, email, and password.
+            </div>
+          </details>
+
+          <details class="hp-faq-item">
+            <summary>How does Email OTP verification work?</summary>
+            <div class="hp-faq-body">
+              CampusOS sends a single-use 4-digit numeric OTP to your email address. Each OTP expires after <strong>5 minutes</strong>, enforces a <strong>45-second</strong> resend cooldown, allows up to <strong>5</strong> verification attempts, and is invalidated automatically when verified or replaced by a new code.
+            </div>
+          </details>
+
+          <details class="hp-faq-item">
+            <summary>Why does my status say "Pending Teacher Approval" after OTP?</summary>
+            <div class="hp-faq-body">
+              CampusOS uses two-stage student admission. Verifying your Email OTP confirms email ownership and saves your application in <span class="cos-mono">campusos_pending</span>, but classroom access stays locked until an authorized teacher for that classroom inspects your details and approves your request. Save your <strong>College ID</strong> and <strong>Class ID</strong> shown on the confirmation screen.
+            </div>
+          </details>
+
+          <details class="hp-faq-item">
+            <summary>How are passwords changed securely?</summary>
+            <div class="hp-faq-body">
+              <strong>Students:</strong> Open Profile Settings (the gear icon on your Student Dashboard), request a password-change OTP sent to your registered email, verify the 4-digit code, and save your new password.<br />
+              <strong>Teacher-assisted resets:</strong> When a teacher initiates a student password change from the Classroom Dashboard or student view, the 4-digit OTP is always sent to the <strong>student's</strong> registered email address, never the teacher's.
+            </div>
+          </details>
+
+          <details class="hp-faq-item">
+            <summary>Who can access Classroom Dashboards and student records?</summary>
+            <div class="hp-faq-body">
+              Only approved students can access their own Student Dashboard and enrolled classroom data. Teachers and HODs manage classrooms belonging to their institution. Teachers cannot view or approve registrations from other colleges, and pending or rejected students cannot bypass approval via direct URLs.
+            </div>
+          </details>
+
+          <details class="hp-faq-item">
+            <summary>How does Teacher onboarding and HOD approval work?</summary>
+            <div class="hp-faq-body">
+              Teachers open the college invitation link (<span class="cos-mono">/teacher/invite/&lt;college_id&gt;</span>), submit their registration, and verify their faculty email via a 4-digit OTP. The request then enters the HOD's <strong>Pending Teacher Approvals</strong> queue on the Main or Staff Dashboard. Full teacher access is granted only after HOD approval.
+            </div>
+          </details>
+
+          <details class="hp-faq-item">
+            <summary>What extra permissions and login checks apply to HODs?</summary>
+            <div class="hp-faq-body">
+              HODs inherit all teacher/staff classroom capabilities plus institution-wide oversight, staff directory management (<span class="cos-mono">/staff</span>), and faculty onboarding approvals. When logging into <span class="cos-mono">/login</span> as HOD, password validation is followed by a mandatory 4-digit Email OTP check (<span class="cos-mono">/auth/hod/verify</span>) before creating a session.
+            </div>
+          </details>
+
+          <details class="hp-faq-item">
+            <summary>How do Attendance and AI Learning features work?</summary>
+            <div class="hp-faq-body">
+              Authenticated users can access <strong>Attendance AI</strong> (<span class="cos-mono">/agent/attendance/</span>), <strong>Learning / Synapse AI</strong> (<span class="cos-mono">/agent/study/</span>), and <strong>Career / ResumeIQ</strong> (<span class="cos-mono">/agent/career/</span>) from their workspaces. <strong>Campus Inquiry AI</strong> (<span class="cos-mono">/agent/campus/</span>) is also available as a public virtual inquiry desk without requiring login.
+            </div>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  {% include "partials/_footer.html" %}
+  <script src="/static/js/ui.js"></script>
+  <script>
+    (function () {
+      // Smooth tab active state based on hash & scroll
+      var tabs = document.querySelectorAll(".hp-tab");
+      function syncActiveTab() {
+        var currentHash = window.location.hash || "#privacy-policy";
+        tabs.forEach(function (tab) {
+          tab.classList.toggle("is-active", tab.getAttribute("href") === currentHash);
+        });
+      }
+      window.addEventListener("hashchange", syncActiveTab);
+      syncActiveTab();
+
+      // Progressive-enhancement AJAX submit for Support form
+      var form = document.getElementById("supportContactForm");
+      var btn = document.getElementById("supportSubmitBtn");
+      var dynAlert = document.getElementById("supportDynamicAlert");
+      if (!form || !btn) return;
+
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        var nameVal = (document.getElementById("supportName").value || "").trim();
+        var emailVal = (document.getElementById("supportEmail").value || "").trim();
+        var catVal = (document.getElementById("supportCategory").value || "").trim();
+        var subjVal = (document.getElementById("supportSubject").value || "").trim();
+        var msgVal = (document.getElementById("supportMessage").value || "").trim();
+
+        function showResult(text, ok) {
+          dynAlert.style.display = "flex";
+          dynAlert.className = "cos-alert " + (ok ? "cos-alert--success" : "cos-alert--error");
+          dynAlert.textContent = text;
+          dynAlert.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        if (nameVal.length < 2 || !emailVal || emailVal.indexOf("@") === -1 || !catVal || subjVal.length < 3 || msgVal.length < 10) {
+          showResult("Please fill in your name, a valid email, issue category, subject (min 3 chars), and message (min 10 chars).", false);
+          return;
+        }
+
+        btn.disabled = true;
+        var origLabel = btn.textContent;
+        btn.textContent = "Sending Request...";
+        dynAlert.style.display = "none";
+
+        try {
+          var fd = new FormData(form);
+          var res = await fetch(form.action, {
+            method: "POST",
+            headers: { "Accept": "application/json", "X-Requested-With": "fetch" },
+            body: fd
+          });
+          var data = {};
+          try { data = await res.json(); } catch (_) {}
+
+          if (res.ok && data.success) {
+            showResult(data.message || "Your support request has been delivered.", true);
+            form.reset();
+            if (window.CampusOSUI) window.CampusOSUI.toast("Support request sent", "success");
+          } else {
+            showResult(data.detail || "Could not send support request. Please check your entries or server configuration.", false);
+          }
+        } catch (err) {
+          showResult("Network error while sending support request. Please try again.", false);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origLabel;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
