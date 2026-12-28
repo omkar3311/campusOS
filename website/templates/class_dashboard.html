@@ -346,6 +346,78 @@
         .scroll-reveal { transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), filter 0.8s cubic-bezier(0.16, 1, 0.3, 1); will-change: transform, opacity, filter; }
         .scroll-reveal.below { opacity: 0; transform: translateY(40px) scale(0.96); filter: blur(6px); }
         .scroll-reveal.above { opacity: 0; transform: translateY(-40px) scale(0.96); filter: blur(6px); }
+
+        /* Student Card Settings Icon & Management Modal */
+        .student-card { position: relative; }
+        .student-settings-btn {
+            position: absolute; top: 12px; right: 12px; z-index: 2;
+            width: 32px; height: 32px; border-radius: 9px;
+            border: 1px solid var(--border); background: var(--surface);
+            color: var(--muted); display: grid; place-items: center;
+            cursor: pointer; transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+        }
+        .student-settings-btn:hover, .student-settings-btn:focus-visible {
+            background: #eef2ff; color: var(--primary); border-color: #c7d4fb; outline: none; transform: translateY(-1px);
+        }
+        .student-card-link { display: block; color: inherit; text-decoration: none; }
+        .sm-profile-header {
+            display: flex; align-items: center; gap: 14px; padding: 14px;
+            border: 1px solid var(--border); border-radius: 14px; background: rgba(56,103,244,0.04);
+            margin-bottom: 16px;
+        }
+        .sm-profile-header img {
+            width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
+            border: 2px solid rgba(56,103,244,0.25); flex: none;
+        }
+        .sm-profile-meta h3 { margin: 0 0 3px; font-size: 1rem; color: var(--text); }
+        .sm-profile-meta p { margin: 0; font-size: 0.82rem; color: var(--muted); word-break: break-word; }
+        .sm-tabs {
+            display: flex; gap: 6px; padding: 4px; border-radius: 11px;
+            background: rgba(15,23,42,0.05); margin-bottom: 16px; flex-wrap: wrap;
+        }
+        .sm-tab-btn {
+            flex: 1; min-width: 110px; padding: 8px 10px; border: 0; border-radius: 8px;
+            background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        .sm-tab-btn.active { background: var(--surface-strong); color: var(--primary); box-shadow: 0 2px 8px rgba(15,23,42,0.08); }
+        .sm-tab-panel { display: none; }
+        .sm-tab-panel.active { display: block; }
+        .sm-notice {
+            padding: 10px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+            margin-bottom: 12px; line-height: 1.45;
+        }
+        .sm-notice.info { background: #eef2ff; color: #1e40af; border: 1px solid #c7d2fe; }
+        .sm-notice.success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .sm-notice.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .sm-otp-input {
+            text-align: center; font-family: monospace; font-size: 22px !important;
+            letter-spacing: 0.45em; font-weight: 800;
+        }
+        .sm-resend-row {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); flex-wrap: wrap;
+        }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .pending-count-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 26px; height: 26px; padding: 0 9px; border-radius: 999px;
+            background: #eef2ff; color: var(--primary); font-size: 12px; font-weight: 800;
+        }
+        .pending-list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 12px; }
+        .pending-card {
+            display: flex; align-items: center; gap: 12px; padding: 14px;
+            border: 1px solid var(--border); border-radius: 14px; background: var(--surface-strong);
+            transition: transform .18s ease, box-shadow .18s ease; cursor: pointer;
+        }
+        .pending-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15,23,42,.08); }
+        .pending-thumb { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; border: 2px solid #dbe4ff; flex: none; }
+        .pending-meta { min-width: 0; flex: 1; }
+        .pending-meta strong { display: block; font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pending-meta span { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pending-badges { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+        .verified-chip { padding: 3px 8px; border-radius: 999px; background: #ecfdf5; color: #15803d; font-size: 10px; font-weight: 800; }
+        .pending-chip { padding: 3px 8px; border-radius: 999px; background: #fff7ed; color: #c2410c; font-size: 10px; font-weight: 800; }
+        .review-photo-lg { width: 120px; height: 120px; border-radius: 16px; object-fit: cover; border: 2px solid #dbe4ff; flex: none; }
     </style>
 </head>
 <body>
@@ -655,6 +727,61 @@
             </div>
         </section>
 
+        {% if can_approve_students %}
+        <section class="section" id="pending-approvals">
+            <div class="table-card">
+                <div class="section-title-row" style="margin:0 0 8px;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <h2 class="section-title">Pending Student Approvals</h2>
+                        <span class="pending-count-badge" id="pendingStudentCountBadge">{{ pending_student_count | default(0) }}</span>
+                    </div>
+                    <span style="font-size:12px;color:var(--muted);">Email-verified student registrations awaiting classroom approval</span>
+                </div>
+                <div id="pendingStudentAlert" class="sm-notice" style="display:none;margin-top:8px;"></div>
+                <div class="pending-list-grid" id="pendingStudentGrid">
+                    {% for req in pending_students %}
+                    <article class="pending-card" id="pending-student-card-{{ req.id }}"
+                        data-id="{{ req.id }}"
+                        data-name="{{ req.student_name }}"
+                        data-prn="{{ req.prn }}"
+                        data-email="{{ req.email }}"
+                        data-college-id="{{ req.college_id }}"
+                        data-class-id="{{ req.class_id }}"
+                        data-photo="{{ req.profile_image }}"
+                        data-created="{{ req.created_at[:19] | replace('T', ' ') if req.created_at else 'Recently' }}"
+                        onclick="openPendingStudentReview(this)">
+                        <img class="pending-thumb" src="{{ req.profile_image }}" alt="{{ req.student_name }}">
+                        <div class="pending-meta">
+                            <strong>{{ req.student_name }}</strong>
+                            <span>PRN: {{ req.prn }} · {{ req.email }}</span>
+                            <span>Submitted: {{ req.created_at[:10] if req.created_at else 'Recently' }}</span>
+                            <div class="pending-badges">
+                                <span class="verified-chip">Email Verified</span>
+                                <span class="pending-chip">Pending</span>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary"
+                            data-id="{{ req.id }}"
+                            data-name="{{ req.student_name }}"
+                            data-prn="{{ req.prn }}"
+                            data-email="{{ req.email }}"
+                            data-college-id="{{ req.college_id }}"
+                            data-class-id="{{ req.class_id }}"
+                            data-photo="{{ req.profile_image }}"
+                            data-created="{{ req.created_at[:19] | replace('T', ' ') if req.created_at else 'Recently' }}"
+                            onclick="event.stopPropagation(); openPendingStudentReview(this)">
+                            Review
+                        </button>
+                    </article>
+                    {% endfor %}
+                </div>
+                <div class="empty-box" id="pendingStudentEmpty" {% if pending_students %}style="display:none;"{% endif %}>
+                    No pending student approvals for this classroom.
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
         <section class="section" id="students">
             <div class="table-card">
                 <div class="table-toolbar">
@@ -677,22 +804,39 @@
                 </div>
                 <div class="student-grid" id="studentDirectoryGrid">
                     {% for student in students %}
-                    <a href="/student/view/{{ classroom.id }}/{{ student.prn }}" class="student-card"
+                    <div class="student-card"
                         data-name="{{ student.student_name | lower }}"
                         data-prn="{{ student.prn | lower }}"
                         data-email="{{ student.email | lower }}"
                         data-risk="{% if student.defaulter == 'YES' %}defaulter{% elif student.attendance_percent is defined and student.attendance_percent < 75 %}warning{% else %}safe{% endif %}"
                         data-attendance="{{ student.attendance_percent | default(0) }}">
-                        <img src="{{ student.img_url }}" alt="{{ student.student_name }}">
-                        <h3>{{ student.student_name | title }}</h3>
-                        <p><strong>PRN:</strong> {{ student.prn }}</p>
-                        <p><strong>Email:</strong> {{ student.email or '-' }}</p>
-                        <p><strong>Attendance:</strong> {{ student.attendance_percent | default('—') }}{% if student.attendance_percent is defined %}%{% endif %}</p>
-                        <span class="risk-badge {% if student.defaulter == 'YES' %}defaulter{% elif student.attendance_percent is defined and student.attendance_percent < 75 %}warning{% else %}safe{% endif %}">
-                            {% if student.defaulter == 'YES' %}Defaulter{% elif student.attendance_percent is defined and student.attendance_percent < 75 %}Warning{% else %}Safe{% endif %}
-                        </span>
-                        <p class="view-text">View Profile</p>
-                    </a>
+                        <button type="button" class="student-settings-btn"
+                            aria-label="Manage {{ student.student_name }}"
+                            title="Student settings & password"
+                            data-name="{{ student.student_name }}"
+                            data-prn="{{ student.prn }}"
+                            data-email="{{ student.email or '' }}"
+                            data-img="{{ student.img_url }}"
+                            data-attendance="{{ student.attendance_percent | default('—') }}"
+                            data-risk="{% if student.defaulter == 'YES' %}Defaulter{% elif student.attendance_percent is defined and student.attendance_percent < 75 %}Warning{% else %}Safe{% endif %}"
+                            onclick="openStudentManageModal(this)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                            </svg>
+                        </button>
+                        <a href="/student/view/{{ classroom.id }}/{{ student.prn }}" class="student-card-link">
+                            <img src="{{ student.img_url }}" alt="{{ student.student_name }}">
+                            <h3>{{ student.student_name | title }}</h3>
+                            <p><strong>PRN:</strong> {{ student.prn }}</p>
+                            <p><strong>Email:</strong> {{ student.email or '-' }}</p>
+                            <p><strong>Attendance:</strong> {{ student.attendance_percent | default('—') }}{% if student.attendance_percent is defined %}%{% endif %}</p>
+                            <span class="risk-badge {% if student.defaulter == 'YES' %}defaulter{% elif student.attendance_percent is defined and student.attendance_percent < 75 %}warning{% else %}safe{% endif %}">
+                                {% if student.defaulter == 'YES' %}Defaulter{% elif student.attendance_percent is defined and student.attendance_percent < 75 %}Warning{% else %}Safe{% endif %}
+                            </span>
+                            <p class="view-text">View Profile →</p>
+                        </a>
+                    </div>
                     {% endfor %}
                 </div>
                 <div class="pagination" id="pagination"></div>
@@ -747,21 +891,32 @@
         </footer>
     </main>
 
-    <div class="modal-overlay" id="inviteModal">
+    <div class="modal-overlay" id="inviteModal" role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
         <div class="modal-card">
-            <button class="modal-close" type="button" onclick="closeInviteModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-            <h2>Invite Student</h2>
-            <p class="modal-sub">Share a polished join link with students for this classroom.</p>
+            <button class="modal-close" type="button" onclick="closeInviteModal()" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            <h2 id="inviteModalTitle">Invite Student</h2>
+            <p class="modal-sub">Share the join link or send a direct email-verified classroom invitation.</p>
+            <form id="directedStudentInviteForm" style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:14px;background:rgba(56,103,244,0.03);">
+                <strong style="font-size:12px;display:block;margin-bottom:8px;">Send Email Invitation (Bound to Student Email)</strong>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <input type="text" id="inviteStudentName" placeholder="Student Name (optional)" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;">
+                    <input type="email" id="inviteStudentEmail" placeholder="student@college.edu" required style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;">
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;">
+                    <span id="studentInviteEmailStatus" style="font-size:12px;color:var(--muted);"></span>
+                    <button class="btn btn-primary" type="submit" id="sendStudentInviteEmailBtn">Email Invite</button>
+                </div>
+            </form>
             <label class="form-group" style="display: flex; gap: 8px;">
                 <span>Student Join Link</span>
                 <div class="link-box" id="studentJoinLink">{{ student_join_link }}</div>
             </label>
             <div class="form-actions">
-                <button class="btn btn-primary" type="button" onclick="copyText('studentJoinLink')">Copy Link</button>
-                <button class="btn btn-secondary" type="button" onclick="window.location.reload()">Generate New Link</button>
+                <button class="btn btn-primary" type="button" onclick="copyText('studentJoinLink', this)">Copy Link</button>
+                <button class="btn btn-secondary" type="button" onclick="resetStudentInviteLink()">Reset General Link</button>
             </div>
             <div class="qr-box">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ student_join_link }}" alt="QR code" />
+                <img id="studentInviteQrImg" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ student_join_link | urlencode }}" alt="QR code" />
             </div>
             <div class="share-row">
                 <button class="btn btn-dark" type="button" onclick="copyText('studentJoinLink', this)">Share</button>
@@ -770,11 +925,14 @@
         </div>
     </div>
 
-    <div class="form-box" id="studentFormBox">
-        <div class="form-box-inner">
-            <h2>Add Student</h2>
-            <p class="form-subtitle">You can add a student manually here, or send the join link above directly.</p>
-            <form action="/classroom/{{ classroom.id }}/add-student" method="post" enctype="multipart/form-data">
+    <div class="form-box" id="studentFormBox" role="dialog" aria-modal="true" aria-labelledby="addStudentModalTitle">
+        <div class="form-box-inner" style="position:relative;">
+            <button class="modal-close" type="button" onclick="closeStudentForm()" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            <h2 id="addStudentModalTitle">Add Student</h2>
+            <p class="form-subtitle">Student details are staged and activated only after verifying the 4-digit OTP sent to the student's email.</p>
+            <div id="addStudentAlert" class="sm-notice" style="display:none;"></div>
+
+            <form id="addStudentStep1Form" enctype="multipart/form-data">
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="student_name">Student Name</label>
@@ -785,12 +943,12 @@
                         <input type="text" id="prn" name="prn" placeholder="Enter student PRN" required>
                     </div>
                     <div class="form-group">
-                        <label for="email">Email</label>
+                        <label for="email">Student Email</label>
                         <input type="email" id="email" name="email" placeholder="Enter student email" required>
                     </div>
                     <div class="form-group">
-                        <label for="password">Password</label>
-                        <input type="text" id="password" name="password" placeholder="Enter student password" required>
+                        <label for="password">Password (min 6 chars)</label>
+                        <input type="password" id="password" name="password" minlength="6" placeholder="Create password" required>
                     </div>
                     <div class="form-group">
                         <label for="image">Student Image</label>
@@ -798,10 +956,161 @@
                     </div>
                 </div>
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-success">Save Student</button>
-                    <button type="button" class="btn btn-secondary" onclick="toggleStudentForm()">Cancel</button>
+                    <button type="submit" class="btn btn-success" id="addStudentSubmitBtn">Send Verification OTP &amp; Continue</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeStudentForm()">Cancel</button>
                 </div>
             </form>
+
+            <form id="addStudentStep2Form" style="display:none;">
+                <div class="sm-notice info" id="addStudentOtpSummary"></div>
+                <div class="form-group">
+                    <label for="addStudentOtpInput">4-Digit Student Email OTP</label>
+                    <input type="text" id="addStudentOtpInput" class="sm-otp-input" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••" autocomplete="one-time-code" required>
+                </div>
+                <div class="sm-resend-row">
+                    <span id="addStudentTimerText"></span>
+                    <button type="button" class="btn btn-secondary" id="addStudentResendBtn">Resend OTP</button>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-success" id="addStudentVerifyBtn">Verify OTP &amp; Create Student</button>
+                    <button type="button" class="btn btn-secondary" onclick="resetAddStudentSteps()">Edit Details</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+        <div class="modal-overlay" id="pendingStudentReviewModal" role="dialog" aria-modal="true" aria-labelledby="pendingReviewTitle">
+        <div class="modal-card">
+            <button class="modal-close" type="button" onclick="closePendingStudentReview()" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            <h2 id="pendingReviewTitle">Review Pending Student</h2>
+            <p class="modal-sub">Verify the student's identity and photo before granting classroom access.</p>
+
+            <div style="display:flex;gap:16px;align-items:center;padding:14px;border:1px solid var(--border);border-radius:14px;background:rgba(56,103,244,0.03);margin-bottom:14px;flex-wrap:wrap;">
+                <img id="prPhoto" class="review-photo-lg" src="" alt="Student applicant photo">
+                <div style="flex:1;min-width:180px;">
+                    <h3 id="prName" style="margin:0 0 6px;font-size:1.1rem;color:var(--text);">Student Name</h3>
+                    <div class="pending-badges" style="margin-bottom:8px;">
+                        <span class="verified-chip">Email Verified</span>
+                        <span class="pending-chip">Awaiting Decision</span>
+                    </div>
+                    <p style="font-size:12px;color:var(--muted);margin:0;">Submitted: <span id="prCreated">—</span></p>
+                </div>
+            </div>
+
+            <div class="info-list" style="margin-bottom:14px;">
+                <div class="info-row"><span>PRN / Roll No</span><strong id="prPrn">—</strong></div>
+                <div class="info-row"><span>Registered Email</span><strong id="prEmail">—</strong></div>
+                <div class="info-row"><span>College ID</span><strong id="prCollegeId">—</strong></div>
+                <div class="info-row"><span>Class ID</span><strong id="prClassId">—</strong></div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:12px;">
+                <label for="prRejectReason">Rejection Reason (optional, sent if rejected)</label>
+                <input type="text" id="prRejectReason" maxlength="300" placeholder="e.g. Incorrect PRN or unclear photo" />
+            </div>
+
+            <div id="prModalStatus" class="sm-notice" style="display:none;"></div>
+
+            <div class="form-actions" style="justify-content:space-between;">
+                <button type="button" class="btn" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;" id="prRejectBtn" onclick="rejectPendingStudent()">Reject Student</button>
+                <button type="button" class="btn btn-success" id="prApproveBtn" onclick="approvePendingStudent()">Approve Student</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="studentManageModal" role="dialog" aria-modal="true" aria-labelledby="smModalTitle">
+        <div class="modal-card">
+            <button class="modal-close" type="button" onclick="closeStudentManageModal()" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            <h2 id="smModalTitle">Manage Student</h2>
+            <p class="modal-sub">View profile details, update information, or run OTP-verified password change.</p>
+
+            <div class="sm-profile-header">
+                <img id="smHeaderImg" src="" alt="Student photo">
+                <div class="sm-profile-meta">
+                    <h3 id="smHeaderName">Student</h3>
+                    <p id="smHeaderSub"></p>
+                </div>
+                <a id="smFullProfileLink" href="#" class="btn btn-secondary" style="margin-left:auto;">Full Profile ↗</a>
+            </div>
+
+            <div class="sm-tabs" role="tablist">
+                <button type="button" class="sm-tab-btn active" data-sm-tab="info" role="tab" aria-selected="true">Student Info</button>
+                <button type="button" class="sm-tab-btn" data-sm-tab="password" role="tab" aria-selected="false">Change Password (OTP)</button>
+                <button type="button" class="sm-tab-btn" data-sm-tab="danger" role="tab" aria-selected="false">Remove</button>
+            </div>
+
+            <div id="smGlobalBanner" class="sm-notice" style="display:none;"></div>
+
+            <div class="sm-tab-panel active" id="smTabInfo">
+                <div class="info-list" style="margin-bottom:14px;">
+                    <div class="info-row"><span>PRN</span><strong id="smInfoPrn">—</strong></div>
+                    <div class="info-row"><span>Registered Email</span><strong id="smInfoEmail">—</strong></div>
+                    <div class="info-row"><span>Attendance</span><strong id="smInfoAttendance">—</strong></div>
+                    <div class="info-row"><span>Status</span><strong id="smInfoRisk">—</strong></div>
+                </div>
+                <form id="smEditForm">
+                    <div class="form-grid" style="margin-top:8px;">
+                        <div class="form-group">
+                            <label for="smEditName">Student Name</label>
+                            <input type="text" id="smEditName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="smEditEmail">Registered Email</label>
+                            <input type="email" id="smEditEmail" required>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" id="smEditSaveBtn">Save Student Info</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="sm-tab-panel" id="smTabPassword">
+                <div class="sm-notice info">
+                    Security Check: A 4-digit OTP is sent strictly to the <strong>student's registered email</strong> (<span id="smOtpTargetEmail"></span>). Ask the student for the code before entering a new password.
+                </div>
+
+                <div id="smPwStep1">
+                    <button type="button" class="btn btn-primary" id="smRequestOtpBtn" onclick="requestStudentPasswordOtp()">Send 4-Digit OTP to Student Email</button>
+                </div>
+
+                <div id="smPwStep2" style="display:none; margin-top:12px;">
+                    <div class="form-group">
+                        <label for="smPwOtpInput">Enter 4-Digit OTP from Student</label>
+                        <input type="text" id="smPwOtpInput" class="sm-otp-input" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••" autocomplete="one-time-code">
+                    </div>
+                    <div class="sm-resend-row">
+                        <span id="smPwTimerText"></span>
+                        <button type="button" class="btn btn-secondary" id="smPwResendBtn" onclick="resendStudentPasswordOtp()">Resend OTP</button>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-primary" id="smVerifyOtpBtn" onclick="verifyStudentPasswordOtp()">Verify OTP &amp; Unlock Password Change</button>
+                    </div>
+                </div>
+
+                <form id="smPwStep3" style="display:none; margin-top:12px;" onsubmit="return submitStudentPasswordChange(event)">
+                    <div class="form-grid" style="margin-top:0;">
+                        <div class="form-group">
+                            <label for="smNewPw">New Password (min 6 chars)</label>
+                            <input type="password" id="smNewPw" minlength="6" placeholder="Enter new password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="smConfirmPw">Confirm New Password</label>
+                            <input type="password" id="smConfirmPw" minlength="6" placeholder="Re-enter new password" required>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-success" id="smUpdatePwBtn">Update Student Password</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="sm-tab-panel" id="smTabDanger">
+                <div class="sm-notice error">
+                    Removing a student deletes their record from this classroom. This action cannot be undone.
+                </div>
+                <button type="button" class="btn" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;" id="smDeleteStudentBtn" onclick="deleteManagedStudent()">Delete Student from Classroom</button>
+            </div>
         </div>
     </div>
 
@@ -847,8 +1156,20 @@
     {% endif %}
 
     <script>
+        const _classroomId = {{ classroom.id | tojson }};
+        const _defaultStudentJoinLink = {{ student_join_link | tojson }};
+
         function toggleStudentForm() {
-            document.getElementById('studentFormBox').classList.toggle('active');
+            const box = document.getElementById('studentFormBox');
+            if (box.classList.contains('active')) closeStudentForm();
+            else {
+                resetAddStudentSteps();
+                box.classList.add('active');
+            }
+        }
+        function closeStudentForm() {
+            document.getElementById('studentFormBox').classList.remove('active');
+            resetAddStudentSteps();
         }
         function toggleDefaulterForm() {
             document.getElementById('defaulterFormBox').classList.toggle('active');
@@ -861,6 +1182,432 @@
         }
         function closeInviteModal() {
             document.getElementById('inviteModal').classList.remove('active');
+        }
+        function resetStudentInviteLink() {
+            document.getElementById('studentJoinLink').innerText = _defaultStudentJoinLink;
+            document.getElementById('studentInviteQrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(_defaultStudentJoinLink);
+            document.getElementById('studentInviteEmailStatus').textContent = '';
+        }
+
+        // Directed Student Email Invitation
+        document.getElementById('directedStudentInviteForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('sendStudentInviteEmailBtn');
+            const st = document.getElementById('studentInviteEmailStatus');
+            const fd = new FormData();
+            fd.append('student_name', document.getElementById('inviteStudentName').value.trim());
+            fd.append('student_email', document.getElementById('inviteStudentEmail').value.trim());
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            st.textContent = '';
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_classroomId)}/invite-email`, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    document.getElementById('studentJoinLink').innerText = data.invite_url;
+                    document.getElementById('studentInviteQrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(data.invite_url);
+                    st.style.color = '#15803d';
+                    st.textContent = data.message;
+                } else {
+                    st.style.color = '#b91c1c';
+                    st.textContent = data.detail || 'Failed to send invite.';
+                }
+            } catch (err) {
+                st.style.color = '#b91c1c';
+                st.textContent = 'Network error.';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Email Invite';
+            }
+        });
+
+        // Add Student 2-Step OTP Flow
+        let _addStudentPendingId = '';
+        let _addStudentChallengeId = '';
+        let _addStudentTimer = null;
+
+        function showAddStudentAlert(msg, type) {
+            const el = document.getElementById('addStudentAlert');
+            el.style.display = 'block';
+            el.className = 'sm-notice ' + type;
+            el.textContent = msg;
+        }
+        function resetAddStudentSteps() {
+            if (_addStudentTimer) { clearInterval(_addStudentTimer); _addStudentTimer = null; }
+            _addStudentPendingId = '';
+            _addStudentChallengeId = '';
+            document.getElementById('addStudentAlert').style.display = 'none';
+            document.getElementById('addStudentStep1Form').style.display = 'block';
+            document.getElementById('addStudentStep2Form').style.display = 'none';
+            document.getElementById('addStudentOtpInput').value = '';
+        }
+        function startAddStudentCountdown(sec) {
+            if (_addStudentTimer) clearInterval(_addStudentTimer);
+            let left = Math.max(0, parseInt(sec, 10) || 0);
+            const btn = document.getElementById('addStudentResendBtn');
+            const lbl = document.getElementById('addStudentTimerText');
+            const tick = () => {
+                if (left > 0) {
+                    btn.disabled = true;
+                    btn.textContent = `Resend OTP (${left}s)`;
+                    lbl.textContent = `Resend available in ${left}s`;
+                    left -= 1;
+                } else {
+                    btn.disabled = false;
+                    btn.textContent = 'Resend OTP';
+                    lbl.textContent = 'Code not received?';
+                    clearInterval(_addStudentTimer);
+                    _addStudentTimer = null;
+                }
+            };
+            tick();
+            if (left > 0) _addStudentTimer = setInterval(tick, 1000);
+        }
+        document.getElementById('addStudentOtpInput')?.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 4);
+        });
+        document.getElementById('addStudentStep1Form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('addStudentSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending OTP...';
+            document.getElementById('addStudentAlert').style.display = 'none';
+            try {
+                const fd = new FormData(e.target);
+                const res = await fetch(`/classroom/${encodeURIComponent(_classroomId)}/add-student`, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    _addStudentPendingId = data.pending_id;
+                    _addStudentChallengeId = data.challenge_id;
+                    document.getElementById('addStudentStep1Form').style.display = 'none';
+                    document.getElementById('addStudentStep2Form').style.display = 'block';
+                    document.getElementById('addStudentOtpSummary').textContent = `A 4-digit verification OTP has been sent to ${data.masked_email}.`;
+                    startAddStudentCountdown(data.cooldown_seconds || 45);
+                    document.getElementById('addStudentOtpInput').focus();
+                } else {
+                    showAddStudentAlert(data.detail || 'Failed to initiate student verification.', 'error');
+                }
+            } catch (err) {
+                showAddStudentAlert('Network error while sending OTP.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Send Verification OTP & Continue';
+            }
+        });
+        document.getElementById('addStudentResendBtn')?.addEventListener('click', async () => {
+            const btn = document.getElementById('addStudentResendBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            const fd = new FormData();
+            fd.append('pending_id', _addStudentPendingId);
+            try {
+                const res = await fetch(`/classroom/${encodeURIComponent(_classroomId)}/add-student/resend-otp`, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    _addStudentChallengeId = data.challenge_id;
+                    showAddStudentAlert(data.message || 'New OTP sent.', 'success');
+                    startAddStudentCountdown(data.cooldown_seconds || 45);
+                } else {
+                    showAddStudentAlert(data.detail || 'Unable to resend OTP.', 'error');
+                    if (data.retry_after) startAddStudentCountdown(data.retry_after);
+                    else { btn.disabled = false; btn.textContent = 'Resend OTP'; }
+                }
+            } catch (err) {
+                showAddStudentAlert('Network error.', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Resend OTP';
+            }
+        });
+        document.getElementById('addStudentStep2Form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const otp = document.getElementById('addStudentOtpInput').value.trim();
+            if (!/^\d{4}$/.test(otp)) {
+                showAddStudentAlert('Please enter the 4-digit numeric OTP.', 'error');
+                return;
+            }
+            const btn = document.getElementById('addStudentVerifyBtn');
+            btn.disabled = true;
+            btn.textContent = 'Verifying...';
+            const fd = new FormData();
+            fd.append('pending_id', _addStudentPendingId);
+            fd.append('challenge_id', _addStudentChallengeId);
+            fd.append('otp_code', otp);
+            try {
+                const res = await fetch(`/classroom/${encodeURIComponent(_classroomId)}/add-student/verify`, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    showAddStudentAlert(data.message || 'Student verified and added!', 'success');
+                    setTimeout(() => window.location.reload(), 700);
+                } else {
+                    showAddStudentAlert(data.detail || 'OTP verification failed.', 'error');
+                    btn.disabled = false;
+                    btn.textContent = 'Verify OTP & Create Student';
+                }
+            } catch (err) {
+                showAddStudentAlert('Network error during verification.', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Verify OTP & Create Student';
+            }
+        });
+
+        // Student Management Modal & OTP Password Change Flow
+        let _smCurrentStudent = null;
+        let _smPwChallengeId = '';
+        let _smPwResetToken = '';
+        let _smPwTimer = null;
+
+        function setSmBanner(msg, type) {
+            const el = document.getElementById('smGlobalBanner');
+            if (!msg) { el.style.display = 'none'; return; }
+            el.style.display = 'block';
+            el.className = 'sm-notice ' + (type || 'info');
+            el.textContent = msg;
+        }
+        function switchSmTab(tabName) {
+            document.querySelectorAll('#studentManageModal .sm-tab-btn').forEach((b) => {
+                const active = b.dataset.smTab === tabName;
+                b.classList.toggle('active', active);
+                b.setAttribute('aria-selected', String(active));
+            });
+            document.getElementById('smTabInfo').classList.toggle('active', tabName === 'info');
+            document.getElementById('smTabPassword').classList.toggle('active', tabName === 'password');
+            document.getElementById('smTabDanger').classList.toggle('active', tabName === 'danger');
+            setSmBanner('');
+        }
+        document.querySelectorAll('#studentManageModal .sm-tab-btn').forEach((b) => {
+            b.addEventListener('click', () => switchSmTab(b.dataset.smTab));
+        });
+        function resetSmPasswordState() {
+            if (_smPwTimer) { clearInterval(_smPwTimer); _smPwTimer = null; }
+            _smPwChallengeId = '';
+            _smPwResetToken = '';
+            document.getElementById('smPwStep1').style.display = 'block';
+            document.getElementById('smPwStep2').style.display = 'none';
+            document.getElementById('smPwStep3').style.display = 'none';
+            document.getElementById('smPwOtpInput').value = '';
+            document.getElementById('smNewPw').value = '';
+            document.getElementById('smConfirmPw').value = '';
+        }
+        function openStudentManageModal(btn) {
+            _smCurrentStudent = {
+                name: btn.dataset.name || '',
+                prn: btn.dataset.prn || '',
+                email: btn.dataset.email || '',
+                img: btn.dataset.img || '',
+                attendance: btn.dataset.attendance || '—',
+                risk: btn.dataset.risk || 'Safe',
+            };
+            document.getElementById('smHeaderImg').src = _smCurrentStudent.img;
+            document.getElementById('smHeaderImg').alt = _smCurrentStudent.name;
+            document.getElementById('smHeaderName').textContent = _smCurrentStudent.name;
+            document.getElementById('smHeaderSub').textContent = `PRN: ${_smCurrentStudent.prn} · ${_smCurrentStudent.email || 'No email'}`;
+            document.getElementById('smFullProfileLink').href = `/student/view/${encodeURIComponent(_classroomId)}/${encodeURIComponent(_smCurrentStudent.prn)}`;
+            document.getElementById('smInfoPrn').textContent = _smCurrentStudent.prn;
+            document.getElementById('smInfoEmail').textContent = _smCurrentStudent.email || 'Not set';
+            document.getElementById('smInfoAttendance').textContent = _smCurrentStudent.attendance !== '—' ? `${_smCurrentStudent.attendance}%` : '—';
+            document.getElementById('smInfoRisk').textContent = _smCurrentStudent.risk;
+            document.getElementById('smEditName').value = _smCurrentStudent.name;
+            document.getElementById('smEditEmail').value = _smCurrentStudent.email;
+            document.getElementById('smOtpTargetEmail').textContent = _smCurrentStudent.email || 'not registered';
+            resetSmPasswordState();
+            switchSmTab('info');
+            document.getElementById('studentManageModal').classList.add('active');
+        }
+        function closeStudentManageModal() {
+            document.getElementById('studentManageModal').classList.remove('active');
+            resetSmPasswordState();
+        }
+        function startSmPwCountdown(sec) {
+            if (_smPwTimer) clearInterval(_smPwTimer);
+            let left = Math.max(0, parseInt(sec, 10) || 0);
+            const btn = document.getElementById('smPwResendBtn');
+            const lbl = document.getElementById('smPwTimerText');
+            const tick = () => {
+                if (left > 0) {
+                    btn.disabled = true;
+                    btn.textContent = `Resend OTP (${left}s)`;
+                    lbl.textContent = `Resend available in ${left}s`;
+                    left -= 1;
+                } else {
+                    btn.disabled = false;
+                    btn.textContent = 'Resend OTP';
+                    lbl.textContent = 'Student did not receive the code?';
+                    clearInterval(_smPwTimer);
+                    _smPwTimer = null;
+                }
+            };
+            tick();
+            if (left > 0) _smPwTimer = setInterval(tick, 1000);
+        }
+        document.getElementById('smPwOtpInput')?.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 4);
+        });
+        document.getElementById('smEditForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!_smCurrentStudent) return;
+            const btn = document.getElementById('smEditSaveBtn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+            const fd = new FormData();
+            fd.append('student_name', document.getElementById('smEditName').value.trim());
+            fd.append('email', document.getElementById('smEditEmail').value.trim());
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_classroomId)}/student/${encodeURIComponent(_smCurrentStudent.prn)}/edit`, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    setSmBanner(data.message || 'Student updated.', 'success');
+                    setTimeout(() => window.location.reload(), 650);
+                } else {
+                    setSmBanner(data.detail || 'Update failed.', 'error');
+                }
+            } catch (err) {
+                setSmBanner('Network error while updating student.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Student Info';
+            }
+        });
+        async function requestStudentPasswordOtp() {
+            if (!_smCurrentStudent) return;
+            const btn = document.getElementById('smRequestOtpBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending OTP to Student...';
+            setSmBanner('');
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_classroomId)}/student/${encodeURIComponent(_smCurrentStudent.prn)}/password-otp/request`, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    _smPwChallengeId = data.challenge_id;
+                    document.getElementById('smPwStep1').style.display = 'none';
+                    document.getElementById('smPwStep2').style.display = 'block';
+                    setSmBanner(data.message, 'success');
+                    startSmPwCountdown(data.cooldown_seconds || 45);
+                    document.getElementById('smPwOtpInput').focus();
+                } else {
+                    setSmBanner(data.detail || 'Failed to send OTP.', 'error');
+                    if (data.retry_after) {
+                        document.getElementById('smPwStep1').style.display = 'none';
+                        document.getElementById('smPwStep2').style.display = 'block';
+                        startSmPwCountdown(data.retry_after);
+                    }
+                }
+            } catch (err) {
+                setSmBanner('Network error while requesting OTP.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Send 4-Digit OTP to Student Email';
+            }
+        }
+        async function resendStudentPasswordOtp() {
+            if (!_smCurrentStudent) return;
+            const btn = document.getElementById('smPwResendBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_classroomId)}/student/${encodeURIComponent(_smCurrentStudent.prn)}/password-otp/resend`, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    _smPwChallengeId = data.challenge_id;
+                    setSmBanner(data.message || 'New OTP sent.', 'success');
+                    startSmPwCountdown(data.cooldown_seconds || 45);
+                } else {
+                    setSmBanner(data.detail || 'Unable to resend OTP.', 'error');
+                    if (data.retry_after) startSmPwCountdown(data.retry_after);
+                    else { btn.disabled = false; btn.textContent = 'Resend OTP'; }
+                }
+            } catch (err) {
+                setSmBanner('Network error.', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Resend OTP';
+            }
+        }
+        async function verifyStudentPasswordOtp() {
+            if (!_smCurrentStudent) return;
+            const otp = document.getElementById('smPwOtpInput').value.trim();
+            if (!/^\d{4}$/.test(otp)) {
+                setSmBanner('Please enter the 4-digit numeric OTP.', 'error');
+                return;
+            }
+            const btn = document.getElementById('smVerifyOtpBtn');
+            btn.disabled = true;
+            btn.textContent = 'Verifying OTP...';
+            const fd = new FormData();
+            fd.append('challenge_id', _smPwChallengeId);
+            fd.append('otp_code', otp);
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_classroomId)}/student/${encodeURIComponent(_smCurrentStudent.prn)}/password-otp/verify`, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    _smPwResetToken = data.reset_token;
+                    if (_smPwTimer) { clearInterval(_smPwTimer); _smPwTimer = null; }
+                    document.getElementById('smPwStep2').style.display = 'none';
+                    document.getElementById('smPwStep3').style.display = 'block';
+                    setSmBanner(data.message || 'OTP verified. Enter the new password below.', 'success');
+                    document.getElementById('smNewPw').focus();
+                } else {
+                    setSmBanner(data.detail || 'OTP verification failed.', 'error');
+                }
+            } catch (err) {
+                setSmBanner('Network error while verifying OTP.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Verify OTP & Unlock Password Change';
+            }
+        }
+        async function submitStudentPasswordChange(e) {
+            e.preventDefault();
+            if (!_smCurrentStudent || !_smPwResetToken) return false;
+            const pw = document.getElementById('smNewPw').value;
+            const confirmPw = document.getElementById('smConfirmPw').value;
+            if (pw.length < 6) {
+                setSmBanner('New password must be at least 6 characters long.', 'error');
+                return false;
+            }
+            if (pw !== confirmPw) {
+                setSmBanner('Passwords do not match.', 'error');
+                return false;
+            }
+            const btn = document.getElementById('smUpdatePwBtn');
+            btn.disabled = true;
+            btn.textContent = 'Updating...';
+            const fd = new FormData();
+            fd.append('new_password', pw);
+            fd.append('reset_token', _smPwResetToken);
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_classroomId)}/student/${encodeURIComponent(_smCurrentStudent.prn)}/reset-password`, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    setSmBanner(data.message || 'Student password updated successfully.', 'success');
+                    resetSmPasswordState();
+                } else {
+                    setSmBanner(data.detail || 'Failed to update password.', 'error');
+                }
+            } catch (err) {
+                setSmBanner('Network error while updating password.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Update Student Password';
+            }
+            return false;
+        }
+        async function deleteManagedStudent() {
+            if (!_smCurrentStudent) return;
+            if (!confirm(`Remove ${_smCurrentStudent.name} (${_smCurrentStudent.prn}) from this classroom?`)) return;
+            const btn = document.getElementById('smDeleteStudentBtn');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_classroomId)}/student/${encodeURIComponent(_smCurrentStudent.prn)}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    window.location.reload();
+                } else {
+                    setSmBanner(data.detail || 'Failed to remove student.', 'error');
+                }
+            } catch (err) {
+                setSmBanner('Network error while removing student.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
         }
         function copyText(id, button) {
             const el = document.getElementById(id);
@@ -1072,8 +1819,17 @@
         applyDirectoryFilters();
 
         document.addEventListener('click', (event) => {
-            if (event.target.classList.contains('modal-overlay')) {
+            if (event.target.id === 'inviteModal') {
                 closeInviteModal();
+            }
+            if (event.target.id === 'studentManageModal') {
+                closeStudentManageModal();
+            }
+            if (event.target.id === 'pendingStudentReviewModal') {
+                closePendingStudentReview();
+            }
+            if (event.target.id === 'studentFormBox') {
+                closeStudentForm();
             }
             if (!event.target.closest('.profile-wrapper')) {
                 closeProfileMenu();
@@ -1082,6 +1838,120 @@
                 closeNotificationMenu();
             }
         });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                closeInviteModal();
+                closeStudentManageModal();
+                closePendingStudentReview();
+                closeStudentForm();
+            }
+        });
+
+        let _activePendingStudentId = '';
+        function openPendingStudentReview(btn) {
+            _activePendingStudentId = btn.dataset.id || '';
+            document.getElementById('prPhoto').src = btn.dataset.photo || '';
+            document.getElementById('prName').textContent = btn.dataset.name || 'Student';
+            document.getElementById('prPrn').textContent = btn.dataset.prn || '—';
+            document.getElementById('prEmail').textContent = btn.dataset.email || '—';
+            document.getElementById('prCollegeId').textContent = btn.dataset.collegeId || '—';
+            document.getElementById('prClassId').textContent = btn.dataset.classId || '—';
+            document.getElementById('prCreated').textContent = btn.dataset.created || 'Recently';
+            document.getElementById('prRejectReason').value = '';
+            const st = document.getElementById('prModalStatus');
+            st.style.display = 'none';
+            document.getElementById('prApproveBtn').disabled = false;
+            document.getElementById('prRejectBtn').disabled = false;
+            document.getElementById('pendingStudentReviewModal').classList.add('active');
+        }
+        function closePendingStudentReview() {
+            document.getElementById('pendingStudentReviewModal')?.classList.remove('active');
+            _activePendingStudentId = '';
+        }
+        function _setPendingReviewStatus(msg, type) {
+            const st = document.getElementById('prModalStatus');
+            st.style.display = 'block';
+            st.className = 'sm-notice ' + type;
+            st.textContent = msg;
+        }
+        function _removePendingCard(pendingId, noticeMsg, noticeType) {
+            const card = document.getElementById('pending-student-card-' + pendingId);
+            if (card) card.remove();
+            const badge = document.getElementById('pendingStudentCountBadge');
+            const remainingCards = document.querySelectorAll('#pendingStudentGrid .pending-card').length;
+            if (badge) badge.textContent = String(remainingCards);
+            const emptyEl = document.getElementById('pendingStudentEmpty');
+            if (emptyEl) emptyEl.style.display = remainingCards === 0 ? 'block' : 'none';
+            const alertEl = document.getElementById('pendingStudentAlert');
+            if (alertEl && noticeMsg) {
+                alertEl.style.display = 'block';
+                alertEl.className = 'sm-notice ' + (noticeType || 'success');
+                alertEl.textContent = noticeMsg;
+            }
+        }
+        async function approvePendingStudent() {
+            if (!_activePendingStudentId) return;
+            const studentName = document.getElementById('prName').textContent;
+            if (!confirm(`Approve ${studentName} and add them to this active classroom?`)) return;
+            const approveBtn = document.getElementById('prApproveBtn');
+            const rejectBtn = document.getElementById('prRejectBtn');
+            approveBtn.disabled = true;
+            rejectBtn.disabled = true;
+            approveBtn.textContent = 'Approving...';
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_classroomId)}/pending-students/${encodeURIComponent(_activePendingStudentId)}/approve`, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    const pid = _activePendingStudentId;
+                    const msg = data.notification_warning ? `${data.message} (${data.notification_warning})` : data.message;
+                    _removePendingCard(pid, msg, data.notification_warning ? 'info' : 'success');
+                    closePendingStudentReview();
+                    setTimeout(() => window.location.reload(), 900);
+                } else {
+                    _setPendingReviewStatus(data.detail || 'Approval failed.', 'error');
+                    approveBtn.disabled = false;
+                    rejectBtn.disabled = false;
+                }
+            } catch (err) {
+                _setPendingReviewStatus('Network error while approving student.', 'error');
+                approveBtn.disabled = false;
+                rejectBtn.disabled = false;
+            } finally {
+                approveBtn.textContent = 'Approve Student';
+            }
+        }
+        async function rejectPendingStudent() {
+            if (!_activePendingStudentId) return;
+            const studentName = document.getElementById('prName').textContent;
+            if (!confirm(`Reject ${studentName}'s classroom registration request?`)) return;
+            const approveBtn = document.getElementById('prApproveBtn');
+            const rejectBtn = document.getElementById('prRejectBtn');
+            approveBtn.disabled = true;
+            rejectBtn.disabled = true;
+            rejectBtn.textContent = 'Rejecting...';
+            const fd = new FormData();
+            fd.append('reason', document.getElementById('prRejectReason').value.trim());
+            try {
+                const res = await fetch(`/api/classroom/${encodeURIComponent(_classroomId)}/pending-students/${encodeURIComponent(_activePendingStudentId)}/reject`, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    const pid = _activePendingStudentId;
+                    const msg = data.notification_warning ? `${data.message} (${data.notification_warning})` : data.message;
+                    _removePendingCard(pid, msg, data.notification_warning ? 'info' : 'success');
+                    closePendingStudentReview();
+                } else {
+                    _setPendingReviewStatus(data.detail || 'Rejection failed.', 'error');
+                    approveBtn.disabled = false;
+                    rejectBtn.disabled = false;
+                }
+            } catch (err) {
+                _setPendingReviewStatus('Network error while rejecting student.', 'error');
+                approveBtn.disabled = false;
+                rejectBtn.disabled = false;
+            } finally {
+                rejectBtn.textContent = 'Reject Student';
+            }
+        }
 
         (function initBidirectionalScroll() {
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
