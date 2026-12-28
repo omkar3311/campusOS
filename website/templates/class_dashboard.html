@@ -9,6 +9,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
     <style>
         :root {
             --primary: #2563EB;
@@ -419,64 +422,11 @@
         .pending-chip { padding: 3px 8px; border-radius: 999px; background: #fff7ed; color: #c2410c; font-size: 10px; font-weight: 800; }
         .review-photo-lg { width: 120px; height: 120px; border-radius: 16px; object-fit: cover; border: 2px solid #dbe4ff; flex: none; }
     </style>
+    <link rel="stylesheet" href="/static/css/warm-dashboard.css">
 </head>
 <body>
-    <header class="topbar">
-        <div class="topbar-inner">
-            <div class="brand-group">
-                <div class="brand-mark">C</div>
-                <div class="brand-copy">
-                    <strong>CampusOS</strong>
-                    <span>Classroom intelligence</span>
-                </div>
-            </div>
-
-            <nav class="nav-links" aria-label="Primary navigation">
-                <a class="nav-link active" href="{% if current_role in ['teacher', 'hod'] %}/dashboard{% else %}/student/dashboard{% endif %}" onclick="setActiveNav(this)">Dashboard</a>
-                <a class="nav-link" href="#analytics" onclick="setActiveNav(this)">Schedule</a>
-                <a class="nav-link" href="#students" onclick="setActiveNav(this)">Student</a>
-                <a class="nav-link" href="#quick-actions-panel" onclick="setActiveNav(this)">Actions</a>
-                <a class="nav-link" href="#analytics" onclick="setActiveNav(this)">Analytics</a>
-            </nav>
-
-            <div class="topbar-actions">
-                <div class="searchbox" role="search">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-subtle);"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="text" placeholder="Search students, PRN, email" id="globalSearchInput" />
-                </div>
-                <button class="action-pill" type="button" onclick="openInviteModal()">Invite Student</button>
-                <div class="notification-wrapper">
-                    <button class="icon-btn" type="button" id="notificationToggle" onclick="toggleNotificationMenu()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
-                    <div class="notification-menu" id="notificationMenu">
-                        <div class="profile-menu-header">Notifications</div>
-                        <div class="notification-item">Attendance submitted for the latest session.</div>
-                        <div class="notification-item">2 students are approaching the threshold.</div>
-                        <div class="notification-item">A new AI recommendation is ready.</div>
-                    </div>
-                </div>
-                <button class="icon-btn" type="button" id="themeToggle" onclick="toggleTheme()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></button>
-                <div class="profile-wrapper">
-                    <button class="avatar-group" type="button" id="profileToggle" onclick="toggleProfileMenu()">
-                        <div class="avatar">{{ current_user_name[0] | upper if current_user_name else (college.creator[0] | upper if (college and college.creator) else 'F') }}</div>
-                        <div class="avatar-meta">
-                            <strong>{{ current_user_name or (college.creator if college else None) or 'Staff' }}</strong>
-                        </div>
-                    </button>
-                    <div class="profile-menu" id="profileMenu">
-                        <div class="profile-menu-header">My Account</div>
-                        <div class="profile-info-item"><span>Name</span><strong>{{ current_user_name or (college.creator if college else None) or 'Faculty' }}</strong></div>
-                        <div class="profile-info-item"><span>Role</span><strong>{{ current_role | title }}</strong></div>
-                        <div class="profile-info-item"><span>College</span><strong>{{ (college.college_name if college else 'Campus College') }}</strong></div>
-                        {% if current_role == 'hod' %}
-                        <a class="profile-info-item" href="/staff"><span>Manage Staff</span><strong>↗</strong></a>
-                        {% endif %}
-                        <a class="profile-info-item" href="/dashboard"><span>Dashboard</span><strong>↗</strong></a>
-                        <a class="logout-btn" href="/logout">Logout</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
+    {% set topbar_variant = 'classroom' %}
+    {% include "partials/_topbar.html" %}
 
     <main class="page-shell" id="overview">
         {% if error_message %}
@@ -684,14 +634,40 @@
                 <article class="panel">
                     <div class="section-title-row">
                         <h2 class="section-title" id="quick-actions-panel">Quick Actions</h2>
+                        <span class="section-subtitle">Common classroom tasks at a glance</span>
                     </div>
-                    <div class="quick-actions">
-                        <button class="quick-btn primary" type="button" onclick="toggleStudentForm()">Add Student</button>
-                        <button class="quick-btn" type="button" onclick="toggleDefaulterForm()">Set Threshold</button>
-                        <button class="quick-btn" type="button" onclick="window.location.href='/classroom/{{ classroom.id }}/export/csv'">Export CSV</button>
-                        <button class="quick-btn" type="button">Generate Report</button>
+                    <div class="quick-actions-grid">
+                        <button type="button" class="qaction-card" onclick="toggleStudentForm()">
+                            <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg></div>
+                            <div class="qaction-label">Add Student</div>
+                            <div class="qaction-sub">Enroll student with OTP check</div>
+                        </button>
+                        <button type="button" class="qaction-card" onclick="openInviteModal()">
+                            <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></div>
+                            <div class="qaction-label">Invite Student</div>
+                            <div class="qaction-sub">Share link, QR, or email invite</div>
+                        </button>
+                        <button type="button" class="qaction-card" onclick="toggleDefaulterForm()">
+                            <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg></div>
+                            <div class="qaction-label">Set Threshold</div>
+                            <div class="qaction-sub">Configure defaulter percentage</div>
+                        </button>
+                        <a class="qaction-card" href="/classroom/{{ classroom.id }}/export/csv">
+                            <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></div>
+                            <div class="qaction-label">Export CSV</div>
+                            <div class="qaction-sub">Download classroom roster</div>
+                        </a>
+                        <button type="button" class="qaction-card" onclick="window.print()">
+                            <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></div>
+                            <div class="qaction-label">Generate Report</div>
+                            <div class="qaction-sub">Print classroom attendance summary</div>
+                        </button>
                         {% if current_role == 'hod' %}
-                        <button class="quick-btn" type="button" onclick="toggleTeacherForm()">Set Teacher</button>
+                        <button type="button" class="qaction-card" onclick="toggleTeacherForm()">
+                            <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
+                            <div class="qaction-label">Set Teacher</div>
+                            <div class="qaction-sub">Assign classroom faculty lead</div>
+                        </button>
                         {% endif %}
                     </div>
                 </article>
@@ -877,26 +853,17 @@
                 </article>
             </div>
         </section>
-
-        <footer class="campusos-footer">
-            <div class="campusos-footer-inner">
-                <span class="campusos-footer-brand">CampusOS</span>
-                <div class="campusos-footer-links">
-                    <a href="#">Privacy Policy</a>
-                    <a href="#">Terms</a>
-                    <a href="#">Support</a>
-                </div>
-                <span>© 2026 CampusOS</span>
-            </div>
-        </footer>
     </main>
+
+    {% include "partials/_footer.html" %}
+    <script src="/static/js/ui.js"></script>
 
     <div class="modal-overlay" id="inviteModal" role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
         <div class="modal-card">
             <button class="modal-close" type="button" onclick="closeInviteModal()" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
             <h2 id="inviteModalTitle">Invite Student</h2>
             <p class="modal-sub">Share the join link or send a direct email-verified classroom invitation.</p>
-            <form id="directedStudentInviteForm" style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:14px;background:rgba(56,103,244,0.03);">
+            <form id="directedStudentInviteForm" style="padding:12px;border:1px solid rgba(148,163,184,0.28);border-radius:12px;margin-bottom:14px;background:rgba(241,245,252,0.80);">
                 <strong style="font-size:12px;display:block;margin-bottom:8px;">Send Email Invitation (Bound to Student Email)</strong>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                     <input type="text" id="inviteStudentName" placeholder="Student Name (optional)" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;">
@@ -985,7 +952,7 @@
             <h2 id="pendingReviewTitle">Review Pending Student</h2>
             <p class="modal-sub">Verify the student's identity and photo before granting classroom access.</p>
 
-            <div style="display:flex;gap:16px;align-items:center;padding:14px;border:1px solid var(--border);border-radius:14px;background:rgba(56,103,244,0.03);margin-bottom:14px;flex-wrap:wrap;">
+            <div style="display:flex;gap:16px;align-items:center;padding:14px;border:1px solid rgba(148,163,184,0.28);border-radius:14px;background:rgba(241,245,252,0.80);margin-bottom:14px;flex-wrap:wrap;">
                 <img id="prPhoto" class="review-photo-lg" src="" alt="Student applicant photo">
                 <div style="flex:1;min-width:180px;">
                     <h3 id="prName" style="margin:0 0 6px;font-size:1.1rem;color:var(--text);">Student Name</h3>
@@ -1012,8 +979,8 @@
             <div id="prModalStatus" class="sm-notice" style="display:none;"></div>
 
             <div class="form-actions" style="justify-content:space-between;">
-                <button type="button" class="btn" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;" id="prRejectBtn" onclick="rejectPendingStudent()">Reject Student</button>
-                <button type="button" class="btn btn-success" id="prApproveBtn" onclick="approvePendingStudent()">Approve Student</button>
+                <button type="button" class="btn" style="background:rgba(220,38,38,0.10);color:#b91c1c;border:1px solid rgba(220,38,38,0.28);" id="prRejectBtn" onclick="rejectPendingStudent()">Reject Student</button>
+                <button type="button" class="btn btn-success" style="background:#16a34a;color:#ffffff;border:none;" id="prApproveBtn" onclick="approvePendingStudent()">Approve Student</button>
             </div>
         </div>
     </div>
@@ -1642,17 +1609,23 @@
         }
         function toggleProfileMenu() {
             const menu = document.getElementById('profileMenu');
-            menu.classList.toggle('open');
+            const notif = document.getElementById('notificationMenu');
+            if (notif) notif.classList.remove('open');
+            if (menu) menu.classList.toggle('open');
         }
         function closeProfileMenu() {
-            document.getElementById('profileMenu').classList.remove('open');
+            const menu = document.getElementById('profileMenu');
+            if (menu) menu.classList.remove('open');
         }
         function toggleNotificationMenu() {
             const menu = document.getElementById('notificationMenu');
-            menu.classList.toggle('open');
+            const prof = document.getElementById('profileMenu');
+            if (prof) prof.classList.remove('open');
+            if (menu) menu.classList.toggle('open');
         }
         function closeNotificationMenu() {
-            document.getElementById('notificationMenu').classList.remove('open');
+            const menu = document.getElementById('notificationMenu');
+            if (menu) menu.classList.remove('open');
         }
         const now = new Date();
         document.getElementById('currentDate').textContent = now.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -1668,7 +1641,7 @@
             type: 'doughnut',
             data: {
                 labels: ['Present', 'Absent'],
-                datasets: [{ data: [{{ overall_percent }}, 100 - {{ overall_percent }}], backgroundColor: ['#2563EB', '#E2E8F0'] }]
+                datasets: [{ data: [{{ overall_percent }}, 100 - {{ overall_percent }}], backgroundColor: ['#3867F4', '#E2E8F4'] }]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
         });
@@ -1678,7 +1651,7 @@
             type: 'line',
             data: {
                 labels: trendLabels,
-                datasets: [{ label: 'Attendance %', data: trendValues, borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,0.16)', tension: 0.35, fill: true }]
+                datasets: [{ label: 'Attendance %', data: trendValues, borderColor: '#3867F4', backgroundColor: 'rgba(56, 103, 244, 0.14)', tension: 0.35, fill: true }]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
@@ -1688,7 +1661,7 @@
             type: 'bar',
             data: {
                 labels: slotLabels,
-                datasets: [{ label: 'Slot Performance', data: slotValues, backgroundColor: ['#2563EB', '#38BDF8', '#F59E0B', '#22C55E'] }]
+                datasets: [{ label: 'Slot Performance', data: slotValues, backgroundColor: ['#3867F4', '#0EA5E9', '#F59E0B', '#16A34A'] }]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
@@ -1698,7 +1671,7 @@
             type: 'bar',
             data: {
                 labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-                datasets: [{ label: 'Weekly', data: [82, 74, 88, 79, 90], backgroundColor: '#2563EB' }]
+                datasets: [{ label: 'Weekly', data: [82, 74, 88, 79, 90], backgroundColor: '#3867F4' }]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
@@ -1708,7 +1681,7 @@
             type: 'line',
             data: {
                 labels: ['W1', 'W2', 'W3', 'W4'],
-                datasets: [{ label: 'Monthly', data: [74, 78, 82, 86], borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.18)', tension: 0.35, fill: true }]
+                datasets: [{ label: 'Monthly', data: [74, 78, 82, 86], borderColor: '#0EA5E9', backgroundColor: 'rgba(14, 165, 233, 0.15)', tension: 0.35, fill: true }]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
@@ -1718,7 +1691,7 @@
             type: 'radar',
             data: {
                 labels: ['Attendance', 'Engagement', 'Consistency', 'Participation'],
-                datasets: [{ label: 'Current', data: [{{ overall_percent }}, 80, 76, 84], backgroundColor: 'rgba(37,99,235,0.2)', borderColor: '#2563EB' }]
+                datasets: [{ label: 'Current', data: [{{ overall_percent }}, 80, 76, 84], backgroundColor: 'rgba(56, 103, 244, 0.18)', borderColor: '#3867F4' }]
             },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
@@ -1830,12 +1803,6 @@
             }
             if (event.target.id === 'studentFormBox') {
                 closeStudentForm();
-            }
-            if (!event.target.closest('.profile-wrapper')) {
-                closeProfileMenu();
-            }
-            if (!event.target.closest('.notification-wrapper')) {
-                closeNotificationMenu();
             }
         });
         document.addEventListener('keydown', (event) => {
