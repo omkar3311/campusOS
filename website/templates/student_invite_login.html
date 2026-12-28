@@ -8,29 +8,32 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
     <style>
         :root {
             --primary: #3867f4;
-            --primary-hover: #2858e7;
+            --primary-hover: #2554e3;
             --navy: #171f3a;
             --dark: #172033;
-            --bg: #f7f8fb;
-            --card-bg: #ffffff;
-            --border: #e4e8f0;
+            --bg: #f6f8fc;
+            --card-bg: rgba(255, 255, 255, 0.80);
+            --border: rgba(148, 163, 184, 0.30);
             --muted: #64748b;
             --success: #15803d;
             --danger: #b91c1c;
-            --shadow: 0 20px 52px rgba(23, 32, 51, 0.1);
+            --shadow: 0 20px 52px rgba(15, 23, 42, 0.08);
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             min-height: 100vh;
             background:
-                radial-gradient(circle at top left, rgba(56, 103, 244, 0.08), transparent 28%),
-                radial-gradient(circle at bottom right, rgba(118, 86, 223, 0.08), transparent 28%),
+                radial-gradient(ellipse 80% 50% at 15% 0%, rgba(56, 103, 244, 0.08), transparent 60%),
+                radial-gradient(ellipse 70% 45% at 88% 15%, rgba(14, 165, 233, 0.06), transparent 55%),
                 var(--bg);
             color: var(--dark);
-            font-family: "DM Sans", sans-serif;
+            font-family: var(--cos-font-sans, "DM Sans", sans-serif);
             display: flex;
             flex-direction: column;
         }
@@ -68,10 +71,13 @@
             gap: 32px;
             width: 100%;
             max-width: 860px;
+            background: #ffffff;
             background: var(--card-bg);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
             border: 1px solid var(--border);
-            border-radius: 22px;
-            box-shadow: var(--shadow);
+            border-radius: 20px;
+            box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.88);
             padding: 36px;
             align-items: start;
         }
@@ -92,8 +98,8 @@
         .reg-detail-item {
             padding: 10px 12px;
             border-radius: 10px;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
+            background: rgba(241, 245, 252, 0.80);
+            border: 1px solid var(--border);
         }
         .reg-detail-item span {
             display: block;
@@ -125,41 +131,42 @@
         .info-pill {
             display: inline-flex; align-items: center; gap: 6px;
             padding: 7px 12px; border-radius: 10px;
-            background: #eef2ff; color: var(--primary); font-size: 12px; font-weight: 700;
-            border: 1px solid #dbe4ff;
+            background: rgba(56, 103, 244, 0.10); color: #1d4ed8; font-size: 12px; font-weight: 700;
+            border: 1px solid rgba(56, 103, 244, 0.24);
+            font-family: var(--cos-font-mono, "DM Mono", monospace);
         }
 
         .message { padding: 12px 14px; border-radius: 11px; margin-bottom: 16px; font-size: 13px; font-weight: 600; line-height: 1.45; }
-        .message.error { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
-        .message.success { background: #ecfdf5; color: var(--success); border: 1px solid #a7f3d0; }
+        .message.error { background: rgba(220, 38, 38, 0.10); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.28); }
+        .message.success { background: rgba(22, 163, 74, 0.11); color: var(--success); border: 1px solid rgba(22, 163, 74, 0.28); }
 
         .form-grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         @media(max-width: 540px) { .form-grid-two { grid-template-columns: 1fr; } }
         .form-group { margin-bottom: 15px; display: flex; flex-direction: column; gap: 6px; }
         .form-group label { font-size: 11.5px; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: 0.04em; }
         .form-group input {
-            padding: 11px 14px; border: 1px solid var(--border); border-radius: 11px;
+            padding: 11px 14px; border: 1px solid rgba(148, 163, 184, 0.38); border-radius: 10px;
             font-size: 13.5px; outline: none; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
-            background: #fbfcfe; color: var(--dark);
+            background: rgba(255, 255, 255, 0.90); color: var(--dark);
         }
-        .form-group input:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(56, 103, 244, 0.14); }
-        .form-group input[readonly] { background: #f1f5f9; color: #475569; cursor: not-allowed; }
+        .form-group input:focus { border-color: var(--primary); background: #ffffff; box-shadow: 0 0 0 3px rgba(56, 103, 244, 0.18); }
+        .form-group input[readonly] { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
         .locked-hint { font-size: 11.5px; color: var(--primary); font-weight: 600; }
 
         .summary-box {
-            padding: 15px; border-radius: 14px; background: #f8fafc; border: 1px solid var(--border);
-            margin-bottom: 18px; font-size: 12.5px; line-height: 1.65; color: #475569;
+            padding: 15px; border-radius: 14px; background: rgba(241, 245, 252, 0.80); border: 1px solid var(--border);
+            margin-bottom: 18px; font-size: 12.5px; line-height: 1.65; color: #334155;
         }
         .summary-box strong { color: var(--navy); }
-        .otp-input { text-align: center; font-family: monospace; font-size: 26px !important; letter-spacing: 0.45em; font-weight: 800; }
+        .otp-input { text-align: center; font-family: "DM Mono", monospace; font-size: 26px !important; letter-spacing: 0.45em; font-weight: 800; }
         .resend-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
-        .resend-btn { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border); background: #fff; color: var(--dark); font-weight: 700; font-size: 12px; cursor: pointer; transition: background .18s; }
-        .resend-btn:hover:not(:disabled) { background: #f1f5f9; }
+        .resend-btn { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border); background: #ffffff; color: var(--dark); font-weight: 700; font-size: 12px; cursor: pointer; transition: background .18s; }
+        .resend-btn:hover:not(:disabled) { background: #eff6ff; }
         .resend-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
         .approval-card {
-            border: 1px solid #bbf7d0;
-            background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
+            border: 1px solid rgba(22, 163, 74, 0.28);
+            background: rgba(255, 255, 255, 0.90);
             border-radius: 16px;
             padding: 20px;
             margin-top: 4px;
@@ -167,8 +174,8 @@
         .status-badge {
             display: inline-flex; align-items: center; gap: 6px;
             padding: 6px 12px; border-radius: 999px;
-            background: #dcfce7; color: #166534;
-            font-size: 12px; font-weight: 800; margin-bottom: 12px;
+            background: rgba(22, 163, 74, 0.12); color: #15803d;
+            font-size: 12px; font-weight: 700; margin-bottom: 12px;
         }
         .approval-card h2 {
             font-family: "Plus Jakarta Sans", sans-serif; font-size: 19px; font-weight: 800;
@@ -176,7 +183,7 @@
         }
         .approval-card p { font-size: 13px; color: #334155; line-height: 1.6; margin-bottom: 14px; }
         .id-reminder-box {
-            background: #ffffff; border: 1px solid #dbe4ff; border-radius: 12px;
+            background: rgba(241, 245, 252, 0.84); border: 1px solid var(--border); border-radius: 12px;
             padding: 14px 16px; margin-bottom: 14px;
         }
         .id-reminder-title {
@@ -186,27 +193,27 @@
         .id-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         @media(max-width: 480px) { .id-grid { grid-template-columns: 1fr; } }
         .id-chip {
-            padding: 10px 12px; border-radius: 10px; background: #f8faff; border: 1px solid #e2e8f5;
+            padding: 10px 12px; border-radius: 10px; background: #ffffff; border: 1px solid var(--border);
         }
         .id-chip span { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
-        .id-chip strong { display: block; font-size: 16px; color: var(--navy); font-family: "Plus Jakarta Sans", sans-serif; margin-top: 2px; }
+        .id-chip strong { display: block; font-size: 16px; color: var(--navy); font-family: "DM Mono", monospace; margin-top: 2px; }
 
         .btn-row { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
         .btn {
-            flex: 1; min-width: 140px; padding: 12px 18px; border-radius: 11px; border: none;
-            font-weight: 700; font-size: 13.5px; cursor: pointer; transition: 0.2s ease;
+            flex: 1; min-width: 140px; padding: 12px 18px; border-radius: 10px; border: none;
+            font-weight: 600; font-size: 13.5px; cursor: pointer; transition: 0.2s ease;
             text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center;
         }
-        .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 8px 18px rgba(56, 103, 244, .24); }
+        .btn-primary { background: var(--primary); color: #ffffff; box-shadow: 0 6px 16px rgba(56, 103, 244, .22); }
         .btn-primary:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
         .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
-        .btn-secondary { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
-        .btn-secondary:hover { background: #e2e8f0; }
+        .btn-secondary { background: #eff3fa; color: #172033; border: 1px solid var(--border); }
+        .btn-secondary:hover { background: #e2e8f4; }
 
         .qr-section {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            padding: 24px 20px; border: 1px solid var(--border); border-radius: 18px;
-            background: linear-gradient(180deg, #fafbfe 0%, #f3f6fc 100%);
+            padding: 24px 20px; border: 1px solid var(--border); border-radius: 16px;
+            background: rgba(241, 245, 252, 0.76);
             text-align: center; height: 100%;
         }
         .qr-section h2 {
@@ -215,8 +222,8 @@
         }
         .qr-desc { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 16px; }
         .qr-frame {
-            padding: 10px; border-radius: 14px; background: #fff; border: 1px solid var(--border);
-            box-shadow: 0 8px 20px rgba(23, 32, 51, 0.05);
+            padding: 10px; border-radius: 14px; background: #ffffff; border: 1px solid var(--border);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05);
         }
         .qr-section img { width: 154px; height: 154px; display: block; border-radius: 8px; }
         .qr-caption { margin-top: 12px; font-size: 11px; font-weight: 700; color: var(--muted); }
@@ -227,13 +234,8 @@
     </style>
 </head>
 <body>
-    <header class="topbar">
-        <a class="brand-group" href="/">
-            <div class="brand-mark">C</div>
-            <span class="brand-text">CampusOS</span>
-        </a>
-        <span class="topbar-badge">Student Onboarding</span>
-    </header>
+    {% set topbar_variant = 'invite_student' %}
+    {% include "partials/_topbar.html" %}
 
     <div class="page-wrap">
         <div class="card-container{% if awaiting_approval %} card-container--single{% endif %}">
@@ -397,12 +399,8 @@
         </div>
     </div>
 
-    <footer class="campusos-footer">
-        <div class="campusos-footer-inner">
-            <span class="campusos-footer-brand">CampusOS</span>
-            <span>© 2026 CampusOS · Secure Student Admissions</span>
-        </div>
-    </footer>
+    {% include "partials/_footer.html" %}
+    <script src="/static/js/ui.js"></script>
 
     <script>
         (function () {

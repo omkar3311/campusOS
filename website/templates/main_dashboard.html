@@ -8,6 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
     <style>
         :root {
             --primary: #2563EB;
@@ -1124,65 +1127,11 @@
         @media (max-width: 1120px) { .topbar-inner { padding:0 20px; }.nav-links { display:none; }.topbar > .topbar-inner > .searchbox { margin-left:auto; }.page-shell { padding-left:20px; padding-right:20px; } }
         @media (max-width: 760px) { .topbar { height:66px; }.topbar-inner { padding:0 16px; }.brand-copy span,.avatar-meta { display:none; }.topbar > .topbar-inner > .searchbox { display:none; }.page-shell { padding:20px 16px 40px; }.hero-card { min-height:230px; padding:27px 23px; }.hero-top { align-items:flex-start; }.hero-badge { width:100%; }.hero-grid { grid-template-columns:1fr 1fr; }.stats-grid { gap:10px; }.stats-card { min-height:105px; padding:14px; }.stats-card strong { font-size:23px; }.section-title-row { margin:22px 0 12px; }.content-grid { margin-top:15px !important; }.quick-actions-grid { grid-template-columns:1fr; }.campusos-footer-inner { padding:16px; } }
     </style>
+    <link rel="stylesheet" href="/static/css/warm-dashboard.css">
 </head>
 <body>
-    <header class="topbar">
-        <div class="topbar-inner">
-            <div class="brand-group">
-                <div class="brand-mark">C</div>
-                <div class="brand-copy">
-                    <strong>CampusOS</strong>
-                    <span>Faculty Workspace</span>
-                </div>
-            </div>
-
-            <div class="searchbox" role="search">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input id="navbar-search" type="search" placeholder="Search classes or students" aria-label="Search classes or students" />
-            </div>
-
-            <nav class="nav-links" aria-label="Primary">
-                <a id="nav-dashboard" class="nav-link {% if request.url.path == '/dashboard' %}active{% endif %}" href="/dashboard">Dashboard</a>
-                <a id="nav-classes" class="nav-link {% if request.url.path.startswith('/classroom') %}active{% endif %}" href="#classrooms">Classes</a>
-                <a id="nav-staff" class="nav-link {% if request.url.path == '/staff' %}active{% endif %}" href="/staff">Staff</a>
-                <a id="nav-ai" class="nav-link" href="#ai-workspace">AI Agents</a>
-                <a id="nav-analytics" class="nav-link" href="#analytics">Analytics</a>
-                <a id="nav-quick-actions" class="nav-link" href="#quick-actions">Quick Actions</a>
-            </nav>
-
-            <div class="topbar-actions">
-                <div style="position:relative;">
-                    <button id="notification-btn" class="icon-btn" aria-label="Notifications"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></button>
-                    <div id="notification-menu" class="notification-menu" role="menu">
-                        <div class="profile-menu-header">Notifications</div>
-                        <div class="notification-item">Attendance submitted for your active classes.</div>
-                        <div class="notification-item">Low attendance alert for review.</div>
-                        <div class="notification-item">New AI recommendations ready.</div>
-                    </div>
-                </div>
-                <div style="position:relative;">
-                    <div id="profile-toggle" class="avatar-group" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false">
-                        <div class="avatar">{{ current_user_name[0] | upper if current_user_name else (college.creator[0] | upper if college.creator else 'F') }}</div>
-                        <div class="avatar-meta">
-                            <strong>{{ current_user_name or college.creator }}</strong>
-                            <span>{{ current_role | upper if current_role else 'FACULTY' }}</span>
-                        </div>
-                    </div>
-                    <div id="profile-menu" class="profile-menu" role="menu">
-                        <div class="profile-menu-header">My Account</div>
-                        <div class="profile-info-item"><span>Name</span><strong>{{ current_user_name or college.creator }}</strong></div>
-                        <div class="profile-info-item"><span>Role</span><strong>{{ current_role | upper if current_role else 'FACULTY' }}</strong></div>
-                        <div class="profile-info-item"><span>College</span><strong>{{ college.college_name | title }}</strong></div>
-                        {% if current_role == 'hod' %}
-                        <a class="profile-info-item" href="/staff"><span>Manage Staff</span><strong>↗</strong></a>
-                        {% endif %}
-                        <a class="profile-info-item" href="#classrooms"><span>My Classes</span><strong>↗</strong></a>
-                        <a class="logout-btn" href="/logout">Logout</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
+    {% set topbar_variant = 'main_dashboard' %}
+    {% include "partials/_topbar.html" %}
 
     <main class="page-shell">
         <section class="hero-card" aria-labelledby="hero-title">
@@ -1525,20 +1474,10 @@
                 {% endfor %}
             </div>
         </section>
-
-        <footer class="campusos-footer">
-            <div class="campusos-footer-inner">
-                <span class="campusos-footer-brand">CampusOS</span>
-                <div class="campusos-footer-links">
-                    <a href="#">Privacy Policy</a>
-                    <a href="#">Terms</a>
-                    <a href="#">Support</a>
-                    <a href="#">Help Center</a>
-                </div>
-                <span>© 2026 CampusOS</span>
-            </div>
-        </footer>
     </main>
+
+    {% include "partials/_footer.html" %}
+    <script src="/static/js/ui.js"></script>
 
     <div id="chatbot-toggle" aria-label="Open AI assistant"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></div>
 
@@ -1629,33 +1568,7 @@
             applySearch(initialTerm);
         }
 
-        const notificationBtn = document.getElementById("notification-btn");
-        const notificationMenu = document.getElementById("notification-menu");
-        const profileToggle = document.getElementById("profile-toggle");
-        const profileMenu = document.getElementById("profile-menu");
-
-        function closeMenus() {
-            notificationMenu.classList.remove("open");
-            profileMenu.classList.remove("open");
-        }
-
-        if (notificationBtn) {
-            notificationBtn.addEventListener("click", (event) => {
-                event.stopPropagation();
-                notificationMenu.classList.toggle("open");
-                profileMenu.classList.remove("open");
-            });
-        }
-
-        if (profileToggle) {
-            profileToggle.addEventListener("click", (event) => {
-                event.stopPropagation();
-                profileMenu.classList.toggle("open");
-                notificationMenu.classList.remove("open");
-            });
-        }
-
-        document.addEventListener("click", closeMenus);
+        // Topbar profile & notification dropdowns are handled globally in /static/js/ui.js
 
         new Chart(document.getElementById("classChart"), {
             type: "bar",
@@ -1664,7 +1577,8 @@
                 datasets: [{
                     label: "Attendance %",
                     data: data,
-                    backgroundColor: "#2563eb"
+                    backgroundColor: "#3867F4",
+                    borderRadius: 6
                 }]
             },
             options: { responsive: true }
@@ -1675,7 +1589,8 @@
             data: {
                 labels: ["Present", "Absent"],
                 datasets: [{
-                    data: [{{ overall_percent }}, {{ 100-overall_percent }}]
+                    data: [{{ overall_percent }}, {{ 100-overall_percent }}],
+                    backgroundColor: ["#3867F4", "#E2E8F4"]
                 }]
             }
         });
@@ -1690,8 +1605,11 @@
                 datasets: [{
                     label: "Daily Attendance %",
                     data: trendValues,
+                    borderColor: "#3867F4",
+                    backgroundColor: "rgba(56, 103, 244, 0.14)",
                     borderWidth: 3,
-                    fill: false
+                    tension: 0.3,
+                    fill: true
                 }]
             }
         });
@@ -1798,27 +1716,27 @@
     </script>
     {% if current_role == 'hod' %}
     <!-- Upload College Handbook Modal (Helpdesk Knowledge Base) -->
-    <div id="handbook-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:16px;">
-        <div style="width:100%; max-width:540px; background:#fff; border-radius:16px; border:1px solid #e4e7ef; box-shadow:0 24px 60px rgba(15,23,42,0.28); overflow:hidden;">
-            <div style="display:flex; align-items:center; justify-content:space-between; padding:18px 22px; border-bottom:1px solid #eceff5;">
+    <div id="handbook-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.34); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:16px;">
+        <div style="width:100%; max-width:540px; background:rgba(255,255,255,0.94); backdrop-filter:blur(22px); border-radius:18px; border:1px solid rgba(148,163,184,0.36); box-shadow:0 24px 60px rgba(15,23,42,0.14); overflow:hidden;">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:18px 22px; border-bottom:1px solid rgba(148,163,184,0.24);">
                 <div>
-                    <h3 style="margin:0; font-size:1.05rem; color:#111827;">Upload College Handbook</h3>
-                    <p style="margin:4px 0 0; font-size:0.82rem; color:#6b7280;">Updates the Campus Helpdesk AI Agent immediately (PDF, TXT, MD, DOCX).</p>
+                    <h3 style="margin:0; font-size:1.05rem; color:#172033;">Upload College Handbook</h3>
+                    <p style="margin:4px 0 0; font-size:0.82rem; color:#64748b;">Updates the Campus Helpdesk AI Agent immediately (PDF, TXT, MD, DOCX).</p>
                 </div>
-                <button type="button" onclick="closeHandbookModal()" style="border:none; background:#f3f4f6; width:32px; height:32px; border-radius:8px; cursor:pointer; font-size:18px; color:#374151;">&times;</button>
+                <button type="button" onclick="closeHandbookModal()" style="border:1px solid rgba(148,163,184,0.30); background:#eff3fa; width:32px; height:32px; border-radius:8px; cursor:pointer; font-size:18px; color:#172033;">&times;</button>
             </div>
             <div style="padding:20px 22px;">
                 <form id="handbook-upload-form" onsubmit="submitHandbookUpload(event)">
-                    <label style="display:block; font-size:0.85rem; font-weight:600; color:#374151; margin-bottom:8px;">Select Handbook File</label>
-                    <input type="file" id="handbook-file-input" name="file" accept=".pdf,.txt,.md,.docx" required style="width:100%; padding:10px; border:1px dashed #cbd5e1; border-radius:10px; background:#f8fafc; font-size:0.88rem;" />
-                    <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:0.84rem; color:#4b5563; cursor:pointer;">
+                    <label style="display:block; font-size:0.85rem; font-weight:600; color:#334155; margin-bottom:8px;">Select Handbook File</label>
+                    <input type="file" id="handbook-file-input" name="file" accept=".pdf,.txt,.md,.docx" required style="width:100%; padding:10px; border:1px dashed rgba(56,103,244,0.45); border-radius:10px; background:#f8fafc; font-size:0.88rem; color:#172033;" />
+                    <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:0.84rem; color:#334155; cursor:pointer;">
                         <input type="checkbox" id="handbook-replace-existing" checked />
                         <span>Replace existing handbook documents (recommended when replacing the sample file)</span>
                     </label>
                     <div id="handbook-status" style="margin-top:12px; font-size:0.84rem; min-height:20px;"></div>
                     <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
-                        <button type="button" onclick="closeHandbookModal()" style="padding:9px 16px; border:1px solid #d1d5db; background:#fff; border-radius:9px; cursor:pointer; font-size:0.88rem;">Cancel</button>
-                        <button type="submit" id="handbook-submit-btn" style="padding:9px 18px; border:none; background:linear-gradient(135deg,#436cf4,#7559dd); color:#fff; border-radius:9px; cursor:pointer; font-weight:600; font-size:0.88rem;">Upload &amp; Re-index</button>
+                        <button type="button" onclick="closeHandbookModal()" style="padding:9px 16px; border:1px solid rgba(148,163,184,0.36); background:#eff3fa; color:#172033; border-radius:9px; cursor:pointer; font-size:0.88rem;">Cancel</button>
+                        <button type="submit" id="handbook-submit-btn" style="padding:9px 18px; border:none; background:#3867f4; color:#ffffff; border-radius:9px; cursor:pointer; font-weight:600; font-size:0.88rem;">Upload &amp; Re-index</button>
                     </div>
                 </form>
                 <div style="margin-top:18px; border-top:1px solid #eceff5; padding-top:14px;">
@@ -1939,32 +1857,32 @@
     {% endif %}
     {% if current_role == 'hod' %}
     <!-- Pending Teacher Review Modal -->
-    <div id="pendingTeacherReviewModal" role="dialog" aria-modal="true" aria-labelledby="ptModalTitle" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);align-items:center;justify-content:center;padding:16px;">
-        <div style="width:100%;max-width:480px;background:#fff;border-radius:18px;border:1px solid #e4e7ef;box-shadow:0 24px 60px rgba(15,23,42,0.28);overflow:hidden;">
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #eceff5;">
-                <h3 id="ptModalTitle" style="margin:0;font-size:1.05rem;color:#111827;">Review Pending Faculty</h3>
-                <button type="button" onclick="closeHodPendingTeacherModal()" aria-label="Close" style="border:none;background:#f3f4f6;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:18px;color:#374151;">&times;</button>
+    <div id="pendingTeacherReviewModal" role="dialog" aria-modal="true" aria-labelledby="ptModalTitle" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.34);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px;">
+        <div style="width:100%;max-width:480px;background:rgba(255,255,255,0.94);backdrop-filter:blur(22px);border-radius:18px;border:1px solid rgba(148,163,184,0.36);box-shadow:0 24px 60px rgba(15,23,42,0.14);overflow:hidden;">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid rgba(148,163,184,0.24);">
+                <h3 id="ptModalTitle" style="margin:0;font-size:1.05rem;color:#172033;">Review Pending Faculty</h3>
+                <button type="button" onclick="closeHodPendingTeacherModal()" aria-label="Close" style="border:1px solid rgba(148,163,184,0.30);background:#eff3fa;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:18px;color:#172033;">&times;</button>
             </div>
             <div style="padding:18px 20px;">
                 <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px;">
-                    <img id="ptPhoto" src="" alt="Teacher photo" style="display:none;width:72px;height:72px;border-radius:14px;object-fit:cover;border:2px solid #dbe4ff;">
+                    <img id="ptPhoto" src="" alt="Teacher photo" style="display:none;width:72px;height:72px;border-radius:14px;object-fit:cover;border:2px solid rgba(56,103,244,0.28);">
                     <div>
-                        <strong id="ptName" style="display:block;font-size:1rem;color:#0f172a;">Teacher</strong>
+                        <strong id="ptName" style="display:block;font-size:1rem;color:#172033;">Teacher</strong>
                         <span id="ptEmail" style="display:block;font-size:0.84rem;color:#64748b;">email</span>
                         <span id="ptCreated" style="display:block;font-size:0.78rem;color:#94a3b8;margin-top:3px;"></span>
                     </div>
                 </div>
-                <div style="padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#334155;margin-bottom:12px;">
+                <div style="padding:10px 12px;border-radius:10px;background:#eff3fa;border:1px solid rgba(148,163,184,0.26);font-size:12px;color:#334155;margin-bottom:12px;">
                     <div><strong>College ID:</strong> <span id="ptCollegeId">—</span></div>
                     <div><strong>Verification:</strong> Email Verified · Awaiting HOD Approval</div>
                 </div>
-                <label style="display:block;font-size:0.8rem;font-weight:600;color:#374151;margin-bottom:10px;">Rejection Reason (optional)
-                    <input type="text" id="ptRejectReason" maxlength="300" placeholder="Optional feedback if rejecting" style="width:100%;margin-top:4px;padding:9px 11px;border:1px solid #d1d5db;border-radius:9px;" />
+                <label style="display:block;font-size:0.8rem;font-weight:600;color:#334155;margin-bottom:10px;">Rejection Reason (optional)
+                    <input type="text" id="ptRejectReason" maxlength="300" placeholder="Optional feedback if rejecting" style="width:100%;margin-top:4px;padding:9px 11px;border:1px solid rgba(148,163,184,0.38);border-radius:9px;background:#ffffff;color:#172033;" />
                 </label>
                 <div id="ptModalStatus" style="display:none;padding:9px 11px;border-radius:9px;font-size:12px;font-weight:600;margin-bottom:10px;"></div>
                 <div style="display:flex;justify-content:space-between;gap:10px;">
-                    <button type="button" id="ptRejectBtn" onclick="rejectPendingTeacher()" style="padding:9px 14px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:9px;cursor:pointer;font-weight:700;">Reject</button>
-                    <button type="button" id="ptApproveBtn" onclick="approvePendingTeacher()" style="padding:9px 16px;border:none;background:#1f9d6a;color:#fff;border-radius:9px;cursor:pointer;font-weight:700;">Approve Faculty</button>
+                    <button type="button" id="ptRejectBtn" onclick="rejectPendingTeacher()" style="padding:9px 14px;border:1px solid rgba(220,38,38,0.28);background:rgba(220,38,38,0.10);color:#b91c1c;border-radius:9px;cursor:pointer;font-weight:700;">Reject</button>
+                    <button type="button" id="ptApproveBtn" onclick="approvePendingTeacher()" style="padding:9px 16px;border:none;background:#16a34a;color:#ffffff;border-radius:9px;cursor:pointer;font-weight:700;">Approve Faculty</button>
                 </div>
             </div>
         </div>
@@ -2072,23 +1990,23 @@
     </script>
     {% endif %}
     <!-- Change Password Modal -->
-    <div id="password-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:16px;">
-        <div style="width:100%; max-width:420px; background:#fff; border-radius:16px; border:1px solid #e4e7ef; box-shadow:0 24px 60px rgba(15,23,42,0.28); overflow:hidden;">
-            <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #eceff5;">
-                <h3 style="margin:0; font-size:1.02rem; color:#111827;">Change Password</h3>
-                <button type="button" onclick="closePasswordModal()" style="border:none; background:#f3f4f6; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:18px; color:#374151;">&times;</button>
+    <div id="password-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.34); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:16px;">
+        <div style="width:100%; max-width:420px; background:rgba(255,255,255,0.94); backdrop-filter:blur(22px); border-radius:18px; border:1px solid rgba(148,163,184,0.36); box-shadow:0 24px 60px rgba(15,23,42,0.14); overflow:hidden;">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.24);">
+                <h3 style="margin:0; font-size:1.02rem; color:#172033;">Change Password</h3>
+                <button type="button" onclick="closePasswordModal()" style="border:1px solid rgba(148,163,184,0.30); background:#eff3fa; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:18px; color:#172033;">&times;</button>
             </div>
             <form onsubmit="submitPasswordChange(event)" style="padding:18px 20px; display:flex; flex-direction:column; gap:10px;">
-                <label style="font-size:0.82rem; font-weight:600; color:#374151;">Current Password
-                    <input type="password" id="cp-current" required style="width:100%; margin-top:4px; padding:9px 11px; border:1px solid #d1d5db; border-radius:9px;" />
+                <label style="font-size:0.82rem; font-weight:600; color:#334155;">Current Password
+                    <input type="password" id="cp-current" required style="width:100%; margin-top:4px; padding:9px 11px; border:1px solid rgba(148,163,184,0.38); border-radius:9px; background:#ffffff; color:#172033;" />
                 </label>
-                <label style="font-size:0.82rem; font-weight:600; color:#374151;">New Password (min 6 chars)
-                    <input type="password" id="cp-new" minlength="6" required style="width:100%; margin-top:4px; padding:9px 11px; border:1px solid #d1d5db; border-radius:9px;" />
+                <label style="font-size:0.82rem; font-weight:600; color:#334155;">New Password (min 6 chars)
+                    <input type="password" id="cp-new" minlength="6" required style="width:100%; margin-top:4px; padding:9px 11px; border:1px solid rgba(148,163,184,0.38); border-radius:9px; background:#ffffff; color:#172033;" />
                 </label>
                 <div id="cp-status" style="font-size:0.82rem; min-height:18px;"></div>
                 <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
-                    <button type="button" onclick="closePasswordModal()" style="padding:8px 14px; border:1px solid #d1d5db; background:#fff; border-radius:8px; cursor:pointer;">Cancel</button>
-                    <button type="submit" style="padding:8px 16px; border:none; background:linear-gradient(135deg,#436cf4,#7559dd); color:#fff; border-radius:8px; cursor:pointer; font-weight:600;">Update Password</button>
+                    <button type="button" onclick="closePasswordModal()" style="padding:8px 14px; border:1px solid rgba(148,163,184,0.36); background:#eff3fa; color:#172033; border-radius:8px; cursor:pointer;">Cancel</button>
+                    <button type="submit" style="padding:8px 16px; border:none; background:#3867f4; color:#ffffff; border-radius:8px; cursor:pointer; font-weight:600;">Update Password</button>
                 </div>
             </form>
         </div>

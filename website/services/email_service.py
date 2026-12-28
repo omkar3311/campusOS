@@ -236,18 +236,32 @@ def send_email_sync(
     subject: str,
     text_body: str,
     html_body: str,
+    reply_to: Optional[str] = None,
 ) -> None:
     """Synchronously deliver a multipart email over SMTP. Raises EmailDeliveryError on failure."""
     recipient = (to_email or "").strip()
-    if not recipient or "@" not in recipient:
+    if not recipient or "@" not in recipient or "\r" in recipient or "\n" in recipient:
         raise EmailDeliveryError("Invalid recipient email address.")
+
+    clean_subject = (subject or "").replace("\r", " ").replace("\n", " ").strip()
+    if not clean_subject:
+        raise EmailDeliveryError("Email subject cannot be empty.")
+
+    clean_reply_to: Optional[str] = None
+    if reply_to is not None and reply_to.strip():
+        candidate = reply_to.strip()
+        if "\r" in candidate or "\n" in candidate or "@" not in candidate:
+            raise EmailDeliveryError("Invalid reply-to email address.")
+        clean_reply_to = candidate
 
     cfg = get_smtp_config()
 
     msg = MIMEMultipart("alternative")
-    msg["Subject"] = subject
+    msg["Subject"] = clean_subject
     msg["From"] = f"{cfg.from_name} <{cfg.from_email}>"
     msg["To"] = recipient
+    if clean_reply_to:
+        msg["Reply-To"] = clean_reply_to
     msg.attach(MIMEText(text_body, "plain", "utf-8"))
     msg.attach(MIMEText(html_body, "html", "utf-8"))
 
@@ -279,6 +293,7 @@ async def send_email_async(
     subject: str,
     text_body: str,
     html_body: str,
+    reply_to: Optional[str] = None,
 ) -> None:
     """Send email without blocking the FastAPI async event loop."""
     await asyncio.to_thread(
@@ -287,6 +302,61 @@ async def send_email_async(
         subject=subject,
         text_body=text_body,
         html_body=html_body,
+        reply_to=reply_to,
+    )
+
+
+def get_support_recipient_email() -> str:
+    """Return configured SUPPORT_EMAIL or raise EmailDeliveryError if missing/invalid."""
+    support_email = os.getenv("SUPPORT_EMAIL", "").strip()
+    if not support_email or "@" not in support_email or "\r" in support_email or "\n" in support_email:
+        raise EmailDeliveryError(
+            "Support destination is not configured. Please set SUPPORT_EMAIL on the server before accepting support tickets."
+        )
+    return support_email
+
+
+async def send_support_email_async(
+    *,
+    sender_name: str,
+    sender_email: str,
+    category: str,
+    subject: str,
+    message_body: str,
+    user_role: Optional[str] = None,
+    college_id: Optional[str] = None,
+) -> None:
+    """Deliver a validated support request to SUPPORT_EMAIL with Reply-To set to the submitter."""
+    support_recipient = get_support_recipient_email()
+    details: list[tuple[str, str]] = [
+        ("Submitted By", sender_name),
+        ("Reply-To Email", sender_email),
+        ("Category", category),
+    ]
+    if user_role:
+        details.append(("Signed-In Role", user_role.upper()))
+    if college_id:
+        details.append(("College ID", str(college_id)))
+
+    email_subject, text_body, html_body = build_status_notification_email(
+        subject=f"[CampusOS Support · {category}] {subject}",
+        heading="New Support Request Received",
+        badge_label="Support Desk",
+        recipient_name="CampusOS Support Team",
+        body_paragraphs=[
+            f"A support request was submitted via the CampusOS Help & Policies page (Subject: {subject}).",
+            message_body,
+        ],
+        details=details,
+        accent_color="#3b82f6",
+    )
+
+    await send_email_async(
+        to_email=support_recipient,
+        subject=email_subject,
+        text_body=text_body,
+        html_body=html_body,
+        reply_to=sender_email,
     )
 
 

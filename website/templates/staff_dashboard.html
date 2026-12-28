@@ -8,6 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
     <style>
         :root { --ink:#172033; --muted:#6b7280; --line:#e8ebf1; --surface:#fff; --canvas:#f7f8fb; --navy:#171f3a; --blue:#3867f4; --violet:#7656df; --green:#1f9d6a; --shadow:0 14px 42px rgba(19,30,62,.08); }
         * { box-sizing:border-box; }
@@ -76,28 +79,11 @@
         .scroll-reveal.below { opacity: 0; transform: translateY(40px) scale(0.96); filter: blur(6px); }
         .scroll-reveal.above { opacity: 0; transform: translateY(-40px) scale(0.96); filter: blur(6px); }
     </style>
+    <link rel="stylesheet" href="/static/css/warm-dashboard.css">
 </head>
 <body>
-    <header class="topbar">
-        <div class="nav-inner">
-            <a class="brand" href="/dashboard"><span class="brand-mark">C</span>CampusOS</a>
-            <nav class="nav-links" aria-label="Primary navigation"><a href="/dashboard">Dashboard</a><a class="active" href="#" aria-current="page">Staff</a></nav>
-            <label class="global-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="globalSearch" type="search" placeholder="Search faculty, email, department..." aria-label="Global faculty search"></label>
-            <div class="nav-actions">
-                <button class="primary-btn" type="button" data-open-modal="inviteModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> Invite Teacher</button>
-                <div class="drop-wrap"><button class="icon-button" id="notificationButton" type="button" aria-label="Notifications" aria-expanded="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i class="notification-dot"></i></button>
-                    <div class="dropdown notification-menu" id="notificationMenu"><div class="drop-heading"><strong>Notifications</strong><button class="text-button" id="markRead" type="button">Mark all as read</button></div>
-                        <div class="notification-item"><span class="notice-icon green"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span><div class="notice-copy"><b>New faculty joined</b><br>A faculty member was added to your college.<span class="notice-time">Just now</span></div><i class="unread"></i></div>
-                        <div class="notification-item"><span class="notice-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></span><div class="notice-copy"><b>Invitation ready</b><br>Your teacher join link is available to share.<span class="notice-time">Today</span></div><i class="unread"></i></div>
-                        <div class="notification-item"><span class="notice-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg></span><div class="notice-copy"><b>Faculty directory updated</b><br>Review your current faculty record list.<span class="notice-time">Earlier this week</span></div></div>
-                        <a class="drop-footer" href="#activity">View all notifications</a></div>
-                </div>
-                <div class="drop-wrap"><button class="profile-control" id="profileButton" type="button" aria-expanded="false"><span class="avatar">{{ college.college_name[:1] | upper }}</span><span class="profile-copy"><strong>{{ college.college_name | title }}</strong><span>Administrator</span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
-                    <div class="dropdown profile-menu" id="profileMenu"><a href="#profile">My Profile</a><a href="#settings">Settings</a><a href="#help">Help Center</a><a class="logout" href="/dashboard">Logout</a></div>
-                </div>
-            </div>
-        </div>
-    </header>
+    {% set topbar_variant = 'staff' %}
+    {% include "partials/_topbar.html" %}
 
     <main class="page">
         <section class="hero">
@@ -119,10 +105,38 @@
         </section>
 
         <section class="section" id="reports">
-            <div class="section-heading"><div><h2>Quick actions</h2><p>Common tasks for faculty administration.</p></div></div>
-            <div class="quick-grid">
-                <article class="quick-card"><div class="quick-card-header"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><div><h3>Faculty management</h3><p>Invite and review your teaching staff.</p></div></div><div class="quick-links"><button class="quick-link" type="button" data-open-modal="inviteModal">+ Add Faculty</button><a class="quick-link" href="#directory">Assign Roles</a><a class="quick-link" href="#directory">Manage Departments</a></div></article>
-                <article class="quick-card"><div class="quick-card-header"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><div><h3>Reports &amp; utilities</h3><p>Prepare information from the active directory.</p></div></div><div class="quick-links"><button class="quick-link" type="button" id="exportFaculty">Export Faculty List</button><a class="quick-link" href="#activity">Generate Reports</a><button class="quick-link" type="button" id="downloadData">Download Data</button></div></article>
+            <div class="section-heading"><div><h2>Quick Actions</h2><p>Common tasks at a glance</p></div></div>
+            <div class="quick-actions-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
+                <button type="button" class="qaction-card" data-open-modal="inviteModal">
+                    <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg></div>
+                    <div class="qaction-label">Invite Faculty</div>
+                    <div class="qaction-sub">Send email-verified teacher invite</div>
+                </button>
+                <a class="qaction-card" href="#directory">
+                    <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
+                    <div class="qaction-label">Faculty Directory</div>
+                    <div class="qaction-sub">Assign roles &amp; manage staff</div>
+                </a>
+                <a class="qaction-card" href="#pending-teacher-approvals">
+                    <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></div>
+                    <div class="qaction-label">Pending Approvals</div>
+                    <div class="qaction-sub">Review faculty onboarding requests</div>
+                </a>
+                <button type="button" class="qaction-card" id="exportFaculty">
+                    <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></div>
+                    <div class="qaction-label">Export Faculty List</div>
+                    <div class="qaction-sub">Download directory as CSV</div>
+                </button>
+                <a class="qaction-card" href="#activity">
+                    <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></div>
+                    <div class="qaction-label">Activity Timeline</div>
+                    <div class="qaction-sub">View recent faculty events</div>
+                </a>
+                <button type="button" class="qaction-card" id="downloadData">
+                    <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></div>
+                    <div class="qaction-label">Download Snapshot</div>
+                    <div class="qaction-sub">Export faculty report data</div>
+                </button>
             </div>
         </section>
 
@@ -131,7 +145,7 @@
                 <div class="section-heading" style="margin-bottom:12px;">
                     <div style="display:flex;align-items:center;gap:10px;">
                         <h2>Pending Teacher Approvals</h2>
-                        <span id="staffPendingCountBadge" style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 9px;border-radius:999px;background:#eef2ff;color:#3867f4;font-size:12px;font-weight:800;">{{ pending_teacher_count | default(0) }}</span>
+                        <span id="staffPendingCountBadge" style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 9px;border-radius:999px;background:rgba(56,103,244,0.11);color:#1d4ed8;font-size:12px;font-weight:800;">{{ pending_teacher_count | default(0) }}</span>
                     </div>
                     <p>Review email-verified faculty invitations awaiting HOD approval.</p>
                 </div>
@@ -147,8 +161,8 @@
                             </div>
                         </div>
                         <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
-                            <span class="role-badge" style="margin-top:0;background:#ecfdf5;color:#15803d;">EMAIL VERIFIED</span>
-                            <span class="role-badge" style="margin-top:0;background:#fff7ed;color:#c2410c;">PENDING</span>
+                            <span class="role-badge" style="margin-top:0;background:rgba(22,163,74,0.11);color:#15803d;">EMAIL VERIFIED</span>
+                            <span class="role-badge" style="margin-top:0;background:rgba(217,119,6,0.11);color:#b45309;">PENDING</span>
                         </div>
                         <div class="faculty-meta">
                             <span>Submitted: {{ req.created_at[:10] if req.created_at else 'Recently' }}</span>
@@ -205,8 +219,10 @@
                 </div>
             </aside>
         </section>
-        <footer class="footer"><span class="footer-brand">CampusOS</span><div class="footer-links"><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#help">Support</a></div><span>© 2026 CampusOS</span></footer>
     </main>
+
+    {% include "partials/_footer.html" %}
+    <script src="/static/js/ui.js"></script>
 
     <div class="modal-backdrop" id="inviteModal" aria-hidden="true"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><div class="modal-head"><div><h2 id="inviteTitle">Invite a teacher</h2><p>Share secure access or send an email-verified invitation to your faculty workspace.</p></div><button class="close-modal" type="button" data-close-modal aria-label="Close">×</button></div><form id="directedTeacherInviteForm" style="margin-top:16px;padding:14px;border:1px solid #e6e9f2;border-radius:12px;background:#f9fbff;"><span class="invite-label">Send Email-Bound Invitation (Recommended)</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><input type="text" id="inviteTeacherName" placeholder="Faculty Name (optional)" style="height:36px;padding:0 10px;border:1px solid #dce1ec;border-radius:8px;font-size:12px;"><input type="email" id="inviteTeacherEmail" placeholder="faculty@college.edu" required style="height:36px;padding:0 10px;border:1px solid #dce1ec;border-radius:8px;font-size:12px;"></div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;"><span id="directedInviteStatus" style="font-size:12px;color:#536078;"></span><button class="small-btn accent" type="submit" id="sendDirectedInviteBtn">Send Invite Email</button></div></form><div class="invite-body"><div><span class="invite-label">Teacher join link</span><div class="invite-url" id="teacherInviteLink">{{ teacher_invite_link }}</div><div class="invite-actions"><button class="small-btn accent" type="button" onclick="copyTeacherInviteLink()">Copy link</button><button class="small-btn" type="button" id="generateLink">Reset to general link</button></div></div><div><div class="qr" style="padding:8px;background:#fff;"><img id="teacherInviteQrImg" src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data={{ teacher_invite_link | urlencode }}" alt="Teacher invite QR code" style="width:100%;height:auto;border-radius:6px;display:block;"></div><button class="small-btn" id="downloadQR" type="button" style="width:100%;margin-top:8px">Download QR</button></div></div><div class="share-row"><button class="small-btn" id="emailInvite" type="button">Email</button><button class="small-btn" id="whatsAppInvite" type="button">WhatsApp</button><button class="small-btn" type="button" onclick="copyTeacherInviteLink()">Copy invitation</button></div><div class="modal-footer"><button class="secondary-btn" type="button" data-close-modal>Close</button></div></section></div>
     <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>Faculty profile</h2><p>Directory record preview</p></div><button class="close-modal" type="button" data-close-modal aria-label="Close">×</button></div><div id="profileDetail" style="margin-top:20px"></div><div class="modal-footer"><button class="secondary-btn" type="button" data-close-modal>Close</button></div></section></div>
@@ -219,11 +235,7 @@
         function copyTeacherInviteLink() { const text = document.getElementById("teacherInviteLink").innerText; navigator.clipboard.writeText(text).then(function(){ showToast("Teacher invite link copied"); }).catch(function(){ showToast("Failed to copy link"); }); }
         function showToast(message) { const toast=document.createElement("div"); toast.textContent=message; toast.style.cssText="position:fixed;left:50%;bottom:25px;z-index:500;transform:translateX(-50%);padding:10px 14px;border-radius:9px;background:#172033;color:#fff;box-shadow:0 10px 25px rgba(0,0,0,.2);font-size:12px;font-weight:700"; document.body.appendChild(toast); setTimeout(function(){toast.remove();},2200); }
         function updateClock(){ const now=new Date(); document.getElementById("currentDate").textContent=now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"}); document.getElementById("currentTime").textContent=now.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"}); } updateClock(); setInterval(updateClock,1000);
-        const notificationButton=document.getElementById("notificationButton"), notificationMenu=document.getElementById("notificationMenu"), profileButton=document.getElementById("profileButton"), profileMenu=document.getElementById("profileMenu");
-        function closeMenus(){ notificationMenu.classList.remove("open"); profileMenu.classList.remove("open"); notificationButton.setAttribute("aria-expanded","false"); profileButton.setAttribute("aria-expanded","false"); }
-        notificationButton.onclick=function(e){e.stopPropagation(); const open=!notificationMenu.classList.contains("open");closeMenus();if(open){notificationMenu.classList.add("open");notificationButton.setAttribute("aria-expanded","true");}};
-        profileButton.onclick=function(e){e.stopPropagation(); const open=!profileMenu.classList.contains("open");closeMenus();if(open){profileMenu.classList.add("open");profileButton.setAttribute("aria-expanded","true");}};
-        document.addEventListener("click",function(e){if(!e.target.closest(".drop-wrap"))closeMenus();}); document.getElementById("markRead").onclick=function(){document.querySelectorAll(".unread").forEach(function(el){el.remove();});document.querySelector(".notification-dot").style.display="none";showToast("All notifications marked as read");};
+        document.getElementById("markRead").onclick=function(){document.querySelectorAll(".unread").forEach(function(el){el.remove();});const dot=document.querySelector(".notification-dot");if(dot)dot.style.display="none";showToast("All notifications marked as read");};
         const modals=document.querySelectorAll(".modal-backdrop"); function openModal(id){const modal=document.getElementById(id);modal.classList.add("open");modal.setAttribute("aria-hidden","false");} function closeModal(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}
         document.querySelectorAll("[data-open-modal]").forEach(function(button){button.onclick=function(){openModal(button.dataset.openModal);};}); document.querySelectorAll("[data-close-modal]").forEach(function(button){button.onclick=function(){closeModal(button.closest(".modal-backdrop"));};}); modals.forEach(function(modal){modal.addEventListener("click",function(e){if(e.target===modal)closeModal(modal);});}); document.addEventListener("keydown",function(e){if(e.key==="Escape")modals.forEach(closeModal);});
         const _defaultTeacherInviteLink = {{ teacher_invite_link | tojson }};

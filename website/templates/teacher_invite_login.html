@@ -8,10 +8,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
     <style>
-        :root { --primary: #3867f4; --primary-hover: #2858e7; --dark: #171f3a; --bg: #f7f8fb; --card-bg: #ffffff; --border: #e8ebf1; --muted: #6b7280; --shadow: 0 18px 45px rgba(27,39,73,.12); }
+        :root { --primary: #3867f4; --primary-hover: #2554e3; --dark: #172033; --bg: #f6f8fc; --card-bg: rgba(255, 255, 255, 0.80); --border: rgba(148, 163, 184, 0.30); --muted: #64748b; --shadow: 0 20px 52px rgba(15, 23, 42, 0.08); }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { min-height: 100vh; background: var(--bg); color: var(--dark); font-family: "DM Sans", sans-serif; display: flex; flex-direction: column; }
+        body { min-height: 100vh; background: radial-gradient(ellipse 80% 50% at 15% 0%, rgba(56, 103, 244, 0.08), transparent 60%), var(--bg); color: var(--dark); font-family: var(--cos-font-sans, "DM Sans", sans-serif); display: flex; flex-direction: column; }
 
         .topbar { height: 76px; background: rgba(255,255,255,0.88); backdrop-filter: blur(18px); border-bottom: 1px solid rgba(225,229,237,0.85); display: flex; align-items: center; justify-content: center; padding: 0 28px; }
         .brand-group { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--dark); }
@@ -19,47 +22,47 @@
         .brand-text { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 18px; }
 
         .page-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 24px; }
-        .card-container { display: grid; grid-template-columns: 1fr 220px; gap: 28px; width: 100%; max-width: 700px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow); padding: 36px; }
+        .card-container { display: grid; grid-template-columns: 1fr 220px; gap: 28px; width: 100%; max-width: 720px; background: #ffffff; background: var(--card-bg); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.88); padding: 36px; }
         @media(max-width: 640px) { .card-container { grid-template-columns: 1fr; padding: 24px; } }
 
         .form-section h1 { font-family: "Plus Jakarta Sans", sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
         .form-section p { color: var(--muted); font-size: 13px; margin-bottom: 20px; line-height: 1.5; }
 
-        .info-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: #eef2ff; color: var(--primary); font-size: 12px; font-weight: 700; margin-bottom: 20px; }
+        .info-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: rgba(56, 103, 244, 0.10); border: 1px solid rgba(56, 103, 244, 0.24); color: #1d4ed8; font-family: "DM Mono", monospace; font-size: 12px; font-weight: 700; margin-bottom: 20px; }
 
         .message { padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; font-weight: 600; }
-        .message.error { background: #fff0f1; color: #d85165; border: 1px solid #ffdfe2; }
-        .message.success { background: #ebfbf2; color: #19734e; border: 1px solid #d4f4e2; }
+        .message.error { background: rgba(220, 38, 38, 0.10); color: #b91c1c; border: 1px solid rgba(220, 38, 38, 0.28); }
+        .message.success { background: rgba(22, 163, 74, 0.11); color: #15803d; border: 1px solid rgba(22, 163, 74, 0.28); }
 
         .form-group { margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; }
-        .form-group label { font-size: 12px; font-weight: 700; color: #374151; text-transform: uppercase; letter-spacing: 0.04em; }
-        .form-group input { padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; outline: none; transition: 0.2s; background: #fbfcfe; }
-        .form-group input:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px #eaf0ff; }
-        .form-group input[readonly] { background: #f1f5f9; color: #475569; cursor: not-allowed; }
-        .locked-hint { font-size: 11px; color: #3867f4; font-weight: 600; }
+        .form-group label { font-size: 12px; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: 0.04em; }
+        .form-group input { padding: 11px 14px; border: 1px solid rgba(148, 163, 184, 0.38); border-radius: 10px; font-size: 13px; outline: none; transition: 0.2s; background: rgba(255, 255, 255, 0.90); color: #172033; }
+        .form-group input:focus { border-color: var(--primary); background: #ffffff; box-shadow: 0 0 0 3px rgba(56, 103, 244, 0.18); }
+        .form-group input[readonly] { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+        .locked-hint { font-size: 11px; color: var(--primary); font-weight: 600; }
 
-        .summary-box { padding: 14px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--border); margin-bottom: 18px; font-size: 12px; line-height: 1.6; color: #475569; }
+        .summary-box { padding: 14px; border-radius: 12px; background: rgba(241, 245, 252, 0.80); border: 1px solid var(--border); margin-bottom: 18px; font-size: 12px; line-height: 1.6; color: #334155; }
         .summary-box strong { color: var(--dark); }
-        .otp-input { text-align: center; font-family: monospace; font-size: 24px !important; letter-spacing: 0.45em; font-weight: 800; }
+        .otp-input { text-align: center; font-family: "DM Mono", monospace; font-size: 24px !important; letter-spacing: 0.45em; font-weight: 800; }
         .resend-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
-        .resend-btn { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border); background: #fff; color: var(--dark); font-weight: 700; font-size: 12px; cursor: pointer; }
+        .resend-btn { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border); background: #ffffff; color: var(--dark); font-weight: 700; font-size: 12px; cursor: pointer; }
         .resend-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
         .btn-row { display: flex; gap: 10px; margin-top: 22px; }
-        .btn { flex: 1; padding: 12px 18px; border-radius: 10px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.2s ease; text-decoration: none; text-align: center; }
-        .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 6px 14px rgba(56,103,244,.22); }
+        .btn { flex: 1; padding: 12px 18px; border-radius: 10px; border: none; font-weight: 600; font-size: 13px; cursor: pointer; transition: 0.2s ease; text-decoration: none; text-align: center; }
+        .btn-primary { background: var(--primary); color: #ffffff; box-shadow: 0 6px 14px rgba(56, 103, 244, .22); }
         .btn-primary:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
         .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
-        .btn-secondary { background: #f1f3f7; color: #536078; border: 1px solid #e1e5ec; }
-        .btn-secondary:hover { background: #e5e8f0; }
+        .btn-secondary { background: #eff3fa; color: #172033; border: 1px solid var(--border); }
+        .btn-secondary:hover { background: #e2e8f4; }
 
-        .approval-card { border: 1px solid #bbf7d0; background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%); border-radius: 14px; padding: 18px; }
-        .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 12px; font-weight: 800; margin-bottom: 10px; }
+        .approval-card { border: 1px solid rgba(22, 163, 74, 0.28); background: rgba(255, 255, 255, 0.90); border-radius: 14px; padding: 18px; }
+        .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(22, 163, 74, 0.12); color: #15803d; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
         .approval-card h2 { font-family: "Plus Jakarta Sans", sans-serif; font-size: 18px; font-weight: 800; margin-bottom: 8px; }
         .approval-card p { font-size: 13px; color: #334155; line-height: 1.55; margin-bottom: 12px; }
 
-        .qr-section { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; border: 1px dashed #cfd6e4; border-radius: 16px; background: #fafbfe; text-align: center; }
-        .qr-section img { width: 150px; height: 150px; border-radius: 10px; border: 1px solid var(--border); background: #fff; padding: 6px; }
+        .qr-section { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; border: 1px solid var(--border); border-radius: 16px; background: rgba(241, 245, 252, 0.76); text-align: center; }
+        .qr-section img { width: 150px; height: 150px; border-radius: 10px; border: 1px solid var(--border); background: #ffffff; padding: 6px; }
         .qr-section span { margin-top: 10px; font-size: 11px; font-weight: 700; color: var(--muted); }
 
         .campusos-footer { margin-top: auto; border-top: 1px solid var(--border); padding: 18px 28px; background: #fff; }
@@ -68,12 +71,8 @@
     </style>
 </head>
 <body>
-    <header class="topbar">
-        <a class="brand-group" href="/">
-            <div class="brand-mark">C</div>
-            <span class="brand-text">CampusOS</span>
-        </a>
-    </header>
+    {% set topbar_variant = 'invite_teacher' %}
+    {% include "partials/_topbar.html" %}
 
     <div class="page-wrap">
         <div class="card-container">
@@ -181,12 +180,8 @@
         </div>
     </div>
 
-    <footer class="campusos-footer">
-        <div class="campusos-footer-inner">
-            <span class="campusos-footer-brand">CampusOS</span>
-            <span>© 2026 CampusOS</span>
-        </div>
-    </footer>
+    {% include "partials/_footer.html" %}
+    <script src="/static/js/ui.js"></script>
 
     <script>
         (function () {

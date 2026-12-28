@@ -104,6 +104,7 @@ from services.email_service import (
     send_otp_email_async,
     send_otp_email_sync,
     send_status_notification_sync,
+    send_support_email_async,
 )
 from services.otp_service import (
     OTP_PURPOSE_HOD_LOGIN,
@@ -354,6 +355,7 @@ async def rate_limit_middleware(request: Request, call_next):
         or path.endswith("/add-student/verify")
         or path.endswith("/add-student/resend-otp")
         or path == "/api/staff/invite"
+        or path == "/help-center/support"
     ):
         bucket_name = "auth"
         limit = _RATE_LIMIT_AUTH_PER_MIN
@@ -3989,6 +3991,151 @@ def api_delete_teacher(request: Request, teacher_id: int):
     if not ok:
         raise HTTPException(status_code=400, detail=message)
     return {"success": True, "message": message}
+
+
+_SUPPORT_CATEGORIES = [
+    "Account & Login",
+    "Email OTP & Verification",
+    "Student / Teacher Approval",
+    "Attendance & AI Features",
+    "Bug Report",
+    "Privacy & Data Request",
+    "Other",
+]
+_SUPPORT_CATEGORY_SET = set(_SUPPORT_CATEGORIES)
+_SUPPORT_RATE_WINDOW_SECONDS = 900  # 15 minutes
+_SUPPORT_RATE_MAX_SUBMISSIONS = 5
+_support_rate_buckets: dict[str, deque] = defaultdict(deque)
+_SUPPORT_EMAIL_REGEX = re.compile(r"^[^@\s\r\n]+@[^@\s\r\n]+\.[^@\s\r\n]+$")
+
+
+def _issue_support_csrf_token() -> str:
+    return create_pending_auth_token({"purpose": "support_form"}, ttl_seconds=3600)
+
+
+def _support_template_context(
+    request: Request,
+    *,
+    support_success: Optional[str] = None,
+    support_error: Optional[str] = None,
+    form_data: Optional[dict] = None,
+) -> dict:
+    auth_user = get_current_user_from_request(request)
+    support_configured = bool(os.getenv("SUPPORT_EMAIL", "").strip())
+    return {
+        "request": request,
+        "auth_user": auth_user,
+        "support_configured": support_configured,
+        "support_categories": _SUPPORT_CATEGORIES,
+        "support_csrf_token": _issue_support_csrf_token(),
+        "support_success": support_success,
+        "support_error": support_error,
+        "form_data": form_data or {},
+    }
+
+
+def _check_support_submission_rate(client_ip: str) -> bool:
+    now = time.monotonic()
+    bucket = _support_rate_buckets[client_ip]
+    while bucket and now - bucket[0] > _SUPPORT_RATE_WINDOW_SECONDS:
+        bucket.popleft()
+    if len(bucket) >= _SUPPORT_RATE_MAX_SUBMISSIONS:
+        return False
+    bucket.append(now)
+    return True
+
+
+@app.get("/help-center")
+def help_center_page(request: Request):
+    return templates.TemplateResponse("help_policies.html", _support_template_context(request))
+
+
+@app.post("/help-center/support")
+async def submit_support_request(
+    request: Request,
+    name: str = Form(""),
+    email: str = Form(""),
+    category: str = Form(""),
+    subject: str = Form(""),
+    message: str = Form(""),
+    support_token: str = Form(""),
+    company_website: str = Form(""),
+):
+    wants_json = (
+        "application/json" in request.headers.get("accept", "").lower()
+        or request.headers.get("x-requested-with", "").lower() == "fetch"
+    )
+    form_data = {
+        "name": name.strip(),
+        "email": email.strip(),
+        "category": category.strip(),
+        "subject": subject.strip(),
+        "message": message.strip(),
+    }
+
+    def _error_response(detail: str, status_code: int = 400):
+        if wants_json:
+            return JSONResponse(status_code=status_code, content={"success": False, "detail": detail})
+        return templates.TemplateResponse(
+            "help_policies.html",
+            _support_template_context(request, support_error=detail, form_data=form_data),
+            status_code=status_code,
+        )
+
+    # Honeypot check for automated spam bots
+    if (company_website or "").strip():
+        return _error_response("Submission rejected by spam protection.", status_code=400)
+
+    # CSRF / form-origin token check
+    token_payload = decode_pending_auth_token(support_token.strip()) if support_token else None
+    if not token_payload or token_payload.get("purpose") != "support_form":
+        return _error_response("Your form session expired. Please refresh the page and try again.", status_code=403)
+
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    if not _check_support_submission_rate(client_ip):
+        return _error_response("Too many support submissions from your network. Please wait a few minutes and try again.", status_code=429)
+
+    clean_name = re.sub(r"[\r\n\t]+", " ", form_data["name"]).strip()
+    clean_email = form_data["email"]
+    clean_category = form_data["category"]
+    clean_subject = re.sub(r"[\r\n\t]+", " ", form_data["subject"]).strip()
+    clean_message = form_data["message"]
+
+    if len(clean_name) < 2 or len(clean_name) > 100:
+        return _error_response("Please enter a valid name between 2 and 100 characters.")
+    if not clean_email or len(clean_email) > 254 or not _SUPPORT_EMAIL_REGEX.match(clean_email):
+        return _error_response("Please enter a valid email address.")
+    if clean_category not in _SUPPORT_CATEGORY_SET:
+        return _error_response("Please select a valid issue category.")
+    if len(clean_subject) < 3 or len(clean_subject) > 150:
+        return _error_response("Please enter a subject between 3 and 150 characters.")
+    if len(clean_message) < 10 or len(clean_message) > 3000:
+        return _error_response("Please enter a detailed message between 10 and 3000 characters.")
+
+    auth_user = get_current_user_from_request(request)
+    try:
+        await send_support_email_async(
+            sender_name=clean_name,
+            sender_email=clean_email,
+            category=clean_category,
+            subject=clean_subject,
+            message_body=clean_message,
+            user_role=auth_user.get("role") if auth_user else None,
+            college_id=str(auth_user.get("college_id")) if auth_user and auth_user.get("college_id") else None,
+        )
+    except EmailDeliveryError as exc:
+        return _error_response(str(exc), status_code=503)
+
+    success_msg = "Your support request has been sent. Our team can reply directly to your email address."
+    if wants_json:
+        return JSONResponse(status_code=200, content={"success": True, "message": success_msg})
+    return templates.TemplateResponse(
+        "help_policies.html",
+        _support_template_context(request, support_success=success_msg),
+    )
 
 
 @app.post("/reset")

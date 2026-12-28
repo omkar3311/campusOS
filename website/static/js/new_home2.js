@@ -168,12 +168,12 @@
 
   /* ---------- Dynamic Section Background Palette Transition ---------- */
   const sectionColors = [
-    "#070709",
-    "#091024",
-    "#180a24",
-    "#05151c",
-    "#061a16",
-    "#070709"
+    "#F6F8FC",
+    "#F3F6FC",
+    "#EFF4FB",
+    "#F2F6FC",
+    "#F4F7FB",
+    "#F6F8FC"
   ];
 
   window.addEventListener("scroll", () => {

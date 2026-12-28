@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#09090B">
+  <meta name="theme-color" content="#F6F8FC">
   <title>Login — CampusOS</title>
   <link rel="icon" href="/static/icon.ico" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+  <link rel="stylesheet" href="/static/css/layout.css">
   <link rel="stylesheet" href="/static/css/login.css">
   <link rel="stylesheet" href="/static/css/login-portal.css">
 </head>
@@ -17,11 +20,9 @@
   <canvas id="loginWebgl" class="webgl-canvas" aria-hidden="true"></canvas>
   <div class="ambient" aria-hidden="true"><i></i><i></i><i></i><div class="grid"></div><div class="rays"></div></div>
   <div class="noise" aria-hidden="true"></div><div class="cursor-glow" aria-hidden="true"></div>
-  <main class="auth-shell">
-    <nav class="topbar" aria-label="Primary navigation">
-      <a class="brand page-brand" href="/" aria-label="CampusOS home"><span class="brand-mark">C</span> Campus<span>OS</span></a>
-      <a class="back-link" href="/"><span aria-hidden="true">←</span> Back to overview</a>
-    </nav>
+  {% set topbar_variant = 'auth' %}
+  {% include "partials/_topbar.html" %}
+  <main class="auth-shell" style="min-height: calc(100vh - 72px);">
     <div class="portal-layout">
       <section class="portal-intro" aria-labelledby="portal-title">
         <p class="system-badge"><i></i> CAMPUSOS IDENTITY LAYER</p>
@@ -86,8 +87,10 @@
       </form>
       </section>
     </div>
-    <p class="privacy">Protected by CampusOS security · <a href="/">Learn more</a></p>
+    <p class="privacy">Protected by CampusOS security · <a href="/help-center#privacy-policy">Privacy &amp; Help</a></p>
   </main>
+  {% include "partials/_footer.html" %}
+  <script src="/static/js/ui.js"></script>
   <script src="/static/js/login.js" defer></script>
 </body>
 </html>

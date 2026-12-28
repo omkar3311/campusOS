@@ -1,0 +1,501 @@
+/* ==========================================================================
+   CampusOS Unified Blue Glassmorphism Layer for Dashboards & Quick Actions
+   ========================================================================== */
+
+:root {
+  --primary: #3867F4;
+  --primary-hover: #2554E3;
+  --secondary: #172033;
+  --accent: #0EA5E9;
+  --bg: #F6F8FC;
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-strong: rgba(255, 255, 255, 0.94);
+  --text: #172033;
+  --text-strong: #172033;
+  --text-muted: #64748B;
+  --text-subtle: #94A3B8;
+  --muted: #64748B;
+  --success: #16A34A;
+  --warning: #D97706;
+  --danger: #DC2626;
+  --border: rgba(148, 163, 184, 0.24);
+  --shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+  --ink: #172033;
+  --line: rgba(148, 163, 184, 0.24);
+  --canvas: #F6F8FC;
+  --navy: #171F3A;
+  --blue: #3867F4;
+  --violet: #4F46E5;
+  --green: #16A34A;
+  --radius-xl: 18px;
+  --radius-lg: 14px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+}
+
+/* Soft Blue-Tint Contrast Mode for #themeToggle */
+[data-theme="dark"] {
+  --bg: #EDF2FA;
+  --surface: rgba(244, 247, 254, 0.86);
+  --surface-strong: rgba(255, 255, 255, 0.95);
+  --text: #172033;
+  --text-strong: #172033;
+  --text-muted: #475569;
+  --muted: #475569;
+  --border: rgba(148, 163, 184, 0.36);
+}
+
+html, body {
+  background-color: #F6F8FC !important;
+  background-image:
+    radial-gradient(ellipse 85% 50% at 15% -5%, rgba(56, 103, 244, 0.08), transparent 60%),
+    radial-gradient(ellipse 75% 45% at 88% 12%, rgba(14, 165, 233, 0.06), transparent 55%) !important;
+  color: #172033 !important;
+  font-family: var(--cos-font-sans) !important;
+}
+
+[data-theme="dark"] body {
+  background-color: #EDF2FA !important;
+}
+
+h1, h2, h3, h4,
+.hero-title, .section-title, .chart-title,
+.stats-card strong, .stats-card .value, .stat-value {
+  font-family: var(--cos-font-display) !important;
+  color: #172033 !important;
+  letter-spacing: -0.025em;
+}
+
+/* Vibrant Signature Blue Hero Card / Scroll-Reveal Hero */
+.hero-card,
+.hero {
+  background: linear-gradient(112deg, #18213d 0%, #263b75 62%, #4758a8 100%) !important;
+  border: 0 !important;
+  box-shadow: 0 18px 35px rgba(22, 31, 59, 0.17) !important;
+  color: #ffffff !important;
+  border-radius: 19px !important;
+}
+
+.hero-card::before,
+.hero::before,
+.hero::after {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  background: none !important;
+}
+
+.hero-card h1,
+.hero-card .hero-title,
+.hero h1 {
+  color: #ffffff !important;
+}
+
+.hero-card .eyebrow,
+.hero .eyebrow {
+  color: #bac9ff !important;
+  font-weight: 700 !important;
+}
+
+.hero-card .hero-subtitle,
+.hero p {
+  color: #d4ddf7 !important;
+}
+
+.hero-card .role-badge {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #e2e8ff !important;
+}
+
+.hero-badge,
+.date-card {
+  background: rgba(255, 255, 255, 0.11) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.hero-badge .label,
+.date-card span,
+.date-card b {
+  color: #bac8ec !important;
+}
+
+.hero-badge .value,
+.date-card strong {
+  color: #ffffff !important;
+}
+
+.hero-grid .mini-card {
+  background: rgba(255, 255, 255, 0.09) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.hero-grid .mini-card strong { color: #ffffff !important; }
+.hero-grid .mini-card span { color: #cbd5ee !important; }
+
+.hero-settings-btn {
+  background: rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+
+.hero-settings-btn:hover {
+  background: rgba(255, 255, 255, 0.24) !important;
+  border-color: rgba(255, 255, 255, 0.42) !important;
+  color: #ffffff !important;
+}
+
+/* Primary Frosted White Glass Surfaces */
+.panel,
+.stats-card,
+.stat,
+.ai-card,
+.graphcard,
+.table-card,
+.timeline-card,
+.student-card,
+.faculty-card,
+.quick-card,
+.workspace-card,
+.heatmap-card,
+.approval-card,
+.pending-card,
+.pending-item,
+.directory,
+.activity-panel {
+  background: #FFFFFF;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  color: #172033 !important;
+}
+
+.student-card:hover,
+.faculty-card:hover,
+.stats-card:hover,
+.stat:hover,
+.ai-card:hover,
+.workspace-card:hover,
+.quick-card:hover {
+  border-color: rgba(56, 103, 244, 0.30) !important;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.075) !important;
+}
+
+/* Shared HOD-Style Quick Actions Grid (Used identically across HOD, Class, and Staff dashboards) */
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.qaction-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 15px;
+  border: 1px solid rgba(148, 163, 184, 0.26) !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.76) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  text-decoration: none;
+  text-align: left;
+  color: #172033 !important;
+  cursor: pointer;
+  font: inherit;
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.qaction-card:hover,
+.qaction-card:focus-visible {
+  outline: none;
+  border-color: rgba(56, 103, 244, 0.42) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.09) !important;
+}
+
+.qaction-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(56, 103, 244, 0.11);
+  border: 1px solid rgba(56, 103, 244, 0.22);
+  color: #3867F4;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+}
+
+.qaction-label {
+  font: 700 13px var(--cos-font-display, "Plus Jakarta Sans", sans-serif);
+  color: #172033;
+}
+
+.qaction-sub {
+  color: #64748B;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+@media (max-width: 640px) {
+  .quick-actions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Nested Soft Wells */
+.class-item,
+.summary-item,
+.info-item,
+.student-meta,
+.faculty-meta,
+.timeline-content,
+.invite-url,
+.empty-state,
+.table-toolbar,
+.student-card-meta > div,
+.meta-pill,
+.profile-info-row {
+  background: rgba(241, 245, 252, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #172033 !important;
+}
+
+/* Tables */
+table thead th {
+  background: rgba(241, 245, 252, 0.88) !important;
+  color: #64748B !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.24) !important;
+}
+
+table tbody td {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+  color: #172033 !important;
+}
+
+table tbody tr:hover td {
+  background: rgba(238, 244, 255, 0.45) !important;
+}
+
+/* Badges & Status Indicators */
+.badge,
+.pill,
+.status-pill,
+.tag,
+.stat-icon,
+.timeline-icon {
+  background: #EFF3FA !important;
+  color: #172033 !important;
+  border: 1px solid rgba(148, 163, 184, 0.26) !important;
+}
+
+.status-present,
+.badge.green,
+.status-pill.safe,
+.timeline-icon.green {
+  background: var(--cos-success-soft) !important;
+  color: var(--cos-success-text) !important;
+  border-color: var(--cos-success-border) !important;
+}
+
+.status-pending,
+.badge.warning,
+.status-pill.warn,
+.timeline-icon.orange {
+  background: var(--cos-warning-soft) !important;
+  color: var(--cos-warning-text) !important;
+  border-color: var(--cos-warning-border) !important;
+}
+
+.status-absent,
+.badge.danger,
+.status-pill.danger {
+  background: var(--cos-danger-soft) !important;
+  color: var(--cos-danger-text) !important;
+  border-color: var(--cos-danger-border) !important;
+}
+
+/* Buttons Across Dashboards */
+.btn:not(.secondary):not(.btn-secondary):not(.ghost):not(.qaction-card),
+.btn-primary,
+.primary-btn,
+.save-btn,
+.small-btn.accent,
+.action-pill,
+.quick-btn.primary {
+  background: #3867F4 !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(37, 84, 227, 0.28) !important;
+  box-shadow: 0 6px 16px rgba(56, 103, 244, 0.20) !important;
+}
+
+.btn:not(.secondary):not(.btn-secondary):not(.ghost):not(.qaction-card):hover,
+.btn-primary:hover,
+.primary-btn:hover,
+.save-btn:hover,
+.small-btn.accent:hover,
+.action-pill:hover {
+  background: #2554E3 !important;
+}
+
+.btn.secondary,
+.btn-secondary,
+.secondary-btn,
+.small-btn:not(.accent),
+.edit-btn,
+.quick-btn:not(.primary) {
+  background: rgba(241, 245, 252, 0.88) !important;
+  color: #172033 !important;
+  border: 1px solid rgba(148, 163, 184, 0.34) !important;
+  box-shadow: none !important;
+}
+
+.btn.secondary:hover,
+.btn-secondary:hover,
+.secondary-btn:hover,
+.small-btn:not(.accent):hover,
+.edit-btn:hover {
+  background: #E2E8F4 !important;
+}
+
+/* Inputs & Form Controls */
+.page-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.page-shell select,
+.page-shell textarea,
+.page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.page select,
+.page textarea,
+.modal-card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.modal-card select,
+.modal-card textarea,
+.modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.modal select,
+.modal textarea,
+.sm-modal input,
+.form-box input {
+  background: rgba(255, 255, 255, 0.90) !important;
+  border: 1px solid rgba(148, 163, 184, 0.38) !important;
+  color: #172033 !important;
+  border-radius: 9px !important;
+  font-family: var(--cos-font-sans) !important;
+}
+
+.page-shell input:focus,
+.page-shell select:focus,
+.page-shell textarea:focus,
+.modal-card input:focus,
+.modal input:focus,
+.sm-modal input:focus {
+  border-color: #3867F4 !important;
+  box-shadow: var(--cos-focus-ring) !important;
+  background: #FFFFFF !important;
+  outline: none !important;
+}
+
+.prn,
+.otp-input,
+.sm-otp-input,
+code {
+  font-family: var(--cos-font-mono) !important;
+}
+
+/* Frosted Glass Modals */
+.modal-overlay,
+.modal-backdrop,
+.sm-modal-overlay {
+  background: rgba(15, 23, 42, 0.34) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+
+.modal-card,
+.modal-backdrop .modal,
+.form-box,
+.sm-modal,
+.sm-modal-card {
+  background: #FFFFFF !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(22px) !important;
+  -webkit-backdrop-filter: blur(22px) !important;
+  border: 1px solid rgba(148, 163, 184, 0.36) !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14) !important;
+  color: #172033 !important;
+  border-radius: 18px !important;
+}
+
+.sm-profile-header,
+.sm-tabs,
+.sm-modal-close {
+  background: rgba(241, 245, 252, 0.84) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  color: #172033 !important;
+}
+
+.sm-tab-btn.active {
+  background: #FFFFFF !important;
+  color: #3867F4 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+.sm-notice.info { background: var(--cos-info-soft) !important; color: var(--cos-info-text) !important; border-color: var(--cos-info-border) !important; }
+.sm-notice.success { background: var(--cos-success-soft) !important; color: var(--cos-success-text) !important; border-color: var(--cos-success-border) !important; }
+.sm-notice.error { background: var(--cos-danger-soft) !important; color: var(--cos-danger-text) !important; border-color: var(--cos-danger-border) !important; }
+
+/* Alerts & Banners */
+.message.success,
+.sm-banner.success {
+  background: var(--cos-success-soft) !important;
+  color: var(--cos-success-text) !important;
+  border: 1px solid var(--cos-success-border) !important;
+}
+
+.message.error,
+.sm-banner.error {
+  background: var(--cos-danger-soft) !important;
+  color: var(--cos-danger-text) !important;
+  border: 1px solid var(--cos-danger-border) !important;
+}
+
+/* Floating Chatbot Widget */
+#chatbot-toggle {
+  background: #3867F4 !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.32) !important;
+  box-shadow: 0 10px 26px rgba(56, 103, 244, 0.28) !important;
+}
+
+#chatbot-container {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(148, 163, 184, 0.36) !important;
+  box-shadow: 0 22px 54px rgba(15, 23, 42, 0.16) !important;
+  color: #172033 !important;
+}
+
+#chatbot-header {
+  background: rgba(241, 245, 252, 0.90) !important;
+  color: #172033 !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.26) !important;
+}
+
+#chatbot-close { color: #64748B !important; background: transparent !important; }
+#chatbot-messages { background: transparent !important; }
+#chatbot-messages .chat-user { background: #3867F4 !important; color: #FFFFFF !important; }
+#chatbot-messages .chat-bot { background: #F1F5FC !important; color: #172033 !important; border: 1px solid rgba(148, 163, 184, 0.24) !important; }
+#chatbot-input-area { background: rgba(246, 248, 252, 0.88) !important; border-top: 1px solid rgba(148, 163, 184, 0.24) !important; }
+#chatbot-send { background: #3867F4 !important; color: #FFFFFF !important; }

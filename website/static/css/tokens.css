@@ -1,0 +1,126 @@
+/* ==========================================================================
+   CampusOS Design System Tokens — Light Blue Glassmorphism
+   ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap");
+
+:root {
+  /* Core Cool Light Palette */
+  --cos-bg: #F6F8FC;
+  --cos-bg-elevated: #EFF3FA;
+  --cos-bg-subtle: #E6ECF8;
+  --cos-warm-white: #FFFFFF;
+  --cos-ivory: #F6F8FC;
+  --cos-cream: #EFF3FA;
+  --cos-sand: #E2E8F4;
+  --cos-taupe: #CBD5E1;
+  --cos-espresso: #172033;
+
+  /* Blue Accents */
+  --cos-primary: #3867F4;
+  --cos-primary-hover: #2554E3;
+  --cos-primary-soft: rgba(56, 103, 244, 0.11);
+  --cos-primary-border: rgba(56, 103, 244, 0.28);
+
+  --cos-accent: #4F46E5;
+  --cos-sky: #0EA5E9;
+  --cos-sky-soft: rgba(14, 165, 233, 0.11);
+  --cos-sky-border: rgba(14, 165, 233, 0.28);
+
+  /* Layered Glass Surfaces */
+  --cos-surface: rgba(255, 255, 255, 0.76);
+  --cos-surface-solid: #FFFFFF;
+  --cos-surface-soft: rgba(241, 245, 252, 0.80);
+  --cos-surface-hover: rgba(235, 241, 255, 0.75);
+  --cos-overlay: rgba(255, 255, 255, 0.92);
+
+  /* Option 1: Transparent at top -> Whisper Frosted Glass on Scroll */
+  --cos-nav-bg: transparent;
+  --cos-nav-bg-scrolled: rgba(246, 248, 252, 0.72);
+
+  /* Text */
+  --cos-text: #172033;
+  --cos-text-secondary: #334155;
+  --cos-muted: #64748B;
+  --cos-secondary: #64748B;
+  --cos-subtle: #94A3B8;
+
+  /* Borders & Glass Blur */
+  --cos-border: rgba(148, 163, 184, 0.24);
+  --cos-border-strong: rgba(148, 163, 184, 0.42);
+  --cos-border-highlight: rgba(255, 255, 255, 0.85);
+  --cos-blur: blur(14px);
+  --cos-blur-nav: blur(14px) saturate(140%);
+  --cos-blur-modal: blur(22px) saturate(140%);
+
+  /* Semantic Mapped Tokens */
+  --cos-success: #16A34A;
+  --cos-success-text: #15803D;
+  --cos-success-soft: rgba(22, 163, 74, 0.11);
+  --cos-success-border: rgba(22, 163, 74, 0.28);
+
+  --cos-warning: #D97706;
+  --cos-warning-text: #B45309;
+  --cos-warning-soft: rgba(217, 119, 6, 0.11);
+  --cos-warning-border: rgba(217, 119, 6, 0.28);
+
+  --cos-danger: #DC2626;
+  --cos-danger-text: #B91C1C;
+  --cos-danger-soft: rgba(220, 38, 38, 0.10);
+  --cos-danger-border: rgba(220, 38, 38, 0.28);
+
+  --cos-info: #2563EB;
+  --cos-info-text: #1D4ED8;
+  --cos-info-soft: rgba(37, 99, 235, 0.10);
+  --cos-info-border: rgba(37, 99, 235, 0.28);
+
+  /* Typography */
+  --cos-font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cos-font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cos-font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --cos-text-xs: 0.75rem;
+  --cos-text-sm: 0.875rem;
+  --cos-text-base: 0.9375rem;
+  --cos-text-lg: 1.125rem;
+  --cos-text-xl: 1.375rem;
+  --cos-text-2xl: 1.75rem;
+  --cos-text-3xl: 2.25rem;
+
+  /* Spacing Scale */
+  --cos-space-1: 4px;
+  --cos-space-2: 8px;
+  --cos-space-3: 12px;
+  --cos-space-4: 16px;
+  --cos-space-5: 20px;
+  --cos-space-6: 24px;
+  --cos-space-8: 32px;
+  --cos-space-10: 40px;
+  --cos-space-12: 48px;
+
+  /* Border Radius Scale */
+  --cos-radius-xs: 6px;
+  --cos-radius-sm: 8px;
+  --cos-radius-md: 12px;
+  --cos-radius-lg: 16px;
+  --cos-radius-xl: 20px;
+  --cos-radius-pill: 9999px;
+
+  /* Shadows & Focus */
+  --cos-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.045);
+  --cos-shadow-md: 0 12px 32px rgba(15, 23, 42, 0.075);
+  --cos-shadow-lg: 0 24px 56px rgba(15, 23, 42, 0.13);
+  --cos-focus-ring: 0 0 0 3px rgba(56, 103, 244, 0.24);
+
+  /* Layout & Timing */
+  --cos-max-width: 1380px;
+  --cos-nav-height: 72px;
+  --cos-nav-height-mobile: 64px;
+  --cos-z-nav: 900;
+  --cos-z-dropdown: 950;
+  --cos-z-drawer: 1000;
+  --cos-z-modal: 1100;
+  --cos-z-toast: 1200;
+  --cos-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cos-transition: 0.2s var(--cos-ease);
+}
