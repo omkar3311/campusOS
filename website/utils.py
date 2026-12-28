@@ -2,6 +2,7 @@ import os
 import re
 import uuid
 from pathlib import Path
+from typing import Optional
 from dotenv import load_dotenv
 from supabase import create_client, Client
 from fastapi import APIRouter, HTTPException, UploadFile
@@ -897,7 +898,177 @@ async def add_student_to_classroom_web(
         print("Error in add_student_to_classroom_web:", e)
         return None
     
-def add_teacher_by_invite(college_id: int, teacher_name: str, email: str, password: str):
+def student_exists_in_classroom(
+    college_id: int,
+    classroom_id: int,
+    email: str,
+    prn: Optional[str] = None,
+) -> tuple[bool, str]:
+    """Check if a student with the same email or PRN already exists in the classroom."""
+    try:
+        classroom = get_classroom_by_id(int(classroom_id))
+        if not classroom or classroom["college_id"] != int(college_id):
+            return True, "Classroom not found."
+        table = classroom["classroom_table"]
+        if not is_valid_table_name(table):
+            return True, "Invalid classroom table."
+
+        email_clean = (email or "").strip()
+        if email_clean:
+            existing_email = (
+                supabase.table(table)
+                .select("id")
+                .eq("college_id", int(college_id))
+                .eq("classroom_id", int(classroom_id))
+                .eq("email", email_clean)
+                .limit(1)
+                .execute()
+            )
+            if existing_email.data:
+                return True, "A student with this email already exists in this classroom."
+
+        prn_clean = (prn or "").strip()
+        if prn_clean:
+            existing_prn = (
+                supabase.table(table)
+                .select("id")
+                .eq("college_id", int(college_id))
+                .eq("classroom_id", int(classroom_id))
+                .eq("prn", prn_clean)
+                .limit(1)
+                .execute()
+            )
+            if existing_prn.data:
+                return True, "A student with this PRN already exists in this classroom."
+
+        return False, ""
+    except Exception as e:
+        print("Error checking duplicate student:", e)
+        return True, "Unable to verify student uniqueness right now."
+
+
+def teacher_exists_by_email(email: str) -> bool:
+    """Return True if a faculty/HOD account with this email already exists."""
+    try:
+        res = (
+            supabase.table("teachers")
+            .select("id")
+            .eq("email", (email or "").strip())
+            .limit(1)
+            .execute()
+        )
+        return bool(res.data)
+    except Exception as e:
+        print("Error checking duplicate teacher:", e)
+        return True
+
+
+def get_student_by_prn_for_teacher(college_id: int, classroom_id: int, prn: str):
+    """Fetch non-sensitive student fields (never password) for authorized teacher/HOD operations."""
+    try:
+        classroom = get_classroom_by_id(int(classroom_id))
+        if not classroom or classroom["college_id"] != int(college_id):
+            return None
+        table = classroom["classroom_table"]
+        if not is_valid_table_name(table):
+            return None
+        res = (
+            supabase.table(table)
+            .select("id, student_name, email, prn, college_id, classroom_id, img_url")
+            .eq("college_id", int(college_id))
+            .eq("classroom_id", int(classroom_id))
+            .eq("prn", str(prn).strip())
+            .limit(1)
+            .execute()
+        )
+        return res.data[0] if res.data else None
+    except Exception as e:
+        print("Error fetching student by PRN:", e)
+        return None
+
+
+def update_student_self_profile(college_id: int, classroom_id: int, prn: str, student_name: str) -> tuple[bool, str, Optional[dict]]:
+    """Allow an authenticated student to update permitted non-sensitive profile fields (name only)."""
+    cleaned_name = (student_name or "").strip()
+    if len(cleaned_name) < 2:
+        return False, "Full name must be at least 2 characters long.", None
+    try:
+        classroom = get_classroom_by_id(int(classroom_id))
+        if not classroom or classroom["college_id"] != int(college_id):
+            return False, "Classroom not found.", None
+        table = classroom["classroom_table"]
+        if not is_valid_table_name(table):
+            return False, "Invalid classroom table.", None
+        res = (
+            supabase.table(table)
+            .update({"student_name": cleaned_name})
+            .eq("college_id", int(college_id))
+            .eq("classroom_id", int(classroom_id))
+            .eq("prn", str(prn).strip())
+            .execute()
+        )
+        if not res.data:
+            return False, "Student profile not found.", None
+        row = res.data[0]
+        safe_row = {
+            "student_name": row.get("student_name", cleaned_name),
+            "email": row.get("email", ""),
+            "prn": row.get("prn", str(prn).strip()),
+            "college_id": row.get("college_id", int(college_id)),
+            "classroom_id": row.get("classroom_id", int(classroom_id)),
+            "img_url": row.get("img_url", ""),
+        }
+        return True, "Profile updated successfully.", safe_row
+    except Exception as e:
+        print("Error updating student self profile:", e)
+        return False, "Unable to update profile right now.", None
+
+
+def finalize_student_invitation(
+    *,
+    classroom: dict,
+    student_name: str,
+    student_prn: str,
+    email: str,
+    password_hash: str,
+    image_filename: str,
+    image_bytes: bytes,
+):
+    """Create a verified student record using pre-hashed password and staged image bytes."""
+    classroom_id = int(classroom["id"])
+    college_id = int(classroom["college_id"])
+    classroom_table = classroom["classroom_table"]
+    classroom_faces = classroom["classroom_faces"]
+
+    if not is_valid_table_name(classroom_table):
+        raise HTTPException(status_code=400, detail="Invalid classroom table name")
+
+    dup, _ = student_exists_in_classroom(college_id, classroom_id, email, student_prn)
+    if dup:
+        return None
+
+    img_url, _ = upload_student_image_bytes(
+        folder_name=classroom_faces,
+        student_prn=student_prn,
+        file_name=image_filename,
+        file_bytes=image_bytes,
+    )
+    if not img_url:
+        return None
+
+    return insert_student_into_dynamic_table(
+        table_name=classroom_table,
+        college_id=college_id,
+        classroom_id=classroom_id,
+        student_name=student_name,
+        img_url=img_url,
+        student_prn=student_prn,
+        password=password_hash,
+        email=email,
+    )
+
+
+def add_teacher_by_invite(college_id: int, teacher_name: str, email: str, password: str, password_is_hashed: bool = False):
     try:
         if not str(college_id).strip().isdigit():
             return None
@@ -927,7 +1098,7 @@ def add_teacher_by_invite(college_id: int, teacher_name: str, email: str, passwo
 
         if existing_teacher.data:
             return None
-        password = encrypt_password(password).decode('utf-8')
+        password_hash = password if password_is_hashed else encrypt_password(password).decode('utf-8')
         response = (
             supabase
             .table("teachers")
@@ -935,7 +1106,7 @@ def add_teacher_by_invite(college_id: int, teacher_name: str, email: str, passwo
                 "college_id": college_id,
                 "teacher_name": teacher_name,
                 "email": email,
-                "password": password,
+                "password": password_hash,
                 "role": "teacher"
             })
             .execute()
@@ -980,7 +1151,7 @@ def change_user_password(user: dict, current_password: str, new_password: str) -
                 return False, "Student account not found."
             if not check_password(current_password, res.data[0]["password"]):
                 return False, "Current password is incorrect."
-            supabase.table(table).update({"password": encrypt_password(new_password)}).eq("id", res.data[0]["id"]).execute()
+            supabase.table(table).update({"password": encrypt_password(new_password).decode("utf-8")}).eq("id", res.data[0]["id"]).execute()
             return True, "Password updated successfully."
 
         if role == "teacher":
@@ -996,7 +1167,7 @@ def change_user_password(user: dict, current_password: str, new_password: str) -
                 return False, "Teacher account not found."
             if not check_password(current_password, res.data[0]["password"]):
                 return False, "Current password is incorrect."
-            supabase.table("teachers").update({"password": encrypt_password(new_password)}).eq("id", res.data[0]["id"]).execute()
+            supabase.table("teachers").update({"password": encrypt_password(new_password).decode("utf-8")}).eq("id", res.data[0]["id"]).execute()
             return True, "Password updated successfully."
 
         if role == "hod":
@@ -1012,7 +1183,9 @@ def change_user_password(user: dict, current_password: str, new_password: str) -
                 return False, "HOD account not found."
             if not check_password(current_password, res.data[0]["password"]):
                 return False, "Current password is incorrect."
-            supabase.table("colleges").update({"password": encrypt_password(new_password)}).eq("id", res.data[0]["id"]).execute()
+            new_hash = encrypt_password(new_password).decode("utf-8")
+            supabase.table("colleges").update({"password": new_hash}).eq("id", res.data[0]["id"]).execute()
+            supabase.table("teachers").update({"password": new_hash}).eq("college_id", int(college_id)).eq("email", email).eq("role", "hod").execute()
             return True, "Password updated successfully."
 
         return False, "Unsupported account role."
@@ -1055,7 +1228,7 @@ def admin_reset_student_password(college_id: int, classroom_id: int, prn: str, n
             return False, "Invalid classroom table."
         res = (
             supabase.table(table)
-            .update({"password": encrypt_password(new_password)})
+            .update({"password": encrypt_password(new_password).decode("utf-8")})
             .eq("college_id", int(college_id))
             .eq("classroom_id", int(classroom_id))
             .eq("prn", prn.strip())
@@ -1110,7 +1283,7 @@ def admin_reset_teacher_password(college_id: int, teacher_id: int, new_password:
     try:
         res = (
             supabase.table("teachers")
-            .update({"password": encrypt_password(new_password)})
+            .update({"password": encrypt_password(new_password).decode("utf-8")})
             .eq("college_id", int(college_id))
             .eq("id", int(teacher_id))
             .execute()
