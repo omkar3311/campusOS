@@ -13,11 +13,13 @@ from pydantic import BaseModel
 from groq import Groq
 # pyrefly: ignore [missing-import]
 import os
+import re
 import sys
 import csv
 import io
 import time
 import types
+import asyncio
 import importlib.util
 from collections import defaultdict, deque
 from urllib.parse import quote
@@ -69,6 +71,13 @@ from utils import (
     update_attendance_slot,
     update_class_teacher,
     update_defaulter_threshold,
+    change_user_password,
+    update_student_record,
+    admin_reset_student_password,
+    delete_student_record,
+    update_teacher_record,
+    admin_reset_teacher_password,
+    delete_teacher_record,
     search, 
     reset_session
     
@@ -224,7 +233,6 @@ def _mount_agent_apps(main_app: FastAPI):
 _mount_agent_apps(app)
 
 
-# Health & Readiness Endpoints
 @app.get("/health")
 def health_check():
     return {
@@ -1810,6 +1818,267 @@ Answer:"""
     return {
         "answer": answer
     }
+
+_HELPDESK_DOCS_DIR = CAMPUS_ROOT / "helpdesk_agent" / "data" / "documents"
+_HELPDESK_ALLOWED_EXTS = {".pdf", ".txt", ".md", ".docx"}
+_HELPDESK_MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_SIZE_MB", "10")) * 1024 * 1024
+
+
+def _helpdesk_college_docs_dir(college_id: int) -> Path:
+    docs_dir = _HELPDESK_DOCS_DIR / f"college_{int(college_id)}"
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    return docs_dir
+
+
+def _list_helpdesk_documents(college_id: int) -> list[dict]:
+    docs_dir = _helpdesk_college_docs_dir(college_id)
+    docs = []
+    for p in sorted(docs_dir.iterdir()):
+        if p.is_file() and p.suffix.lower() in _HELPDESK_ALLOWED_EXTS:
+            stat = p.stat()
+            docs.append({
+                "filename": p.name,
+                "size_bytes": stat.st_size,
+                "updated_at": time.strftime("%Y-%m-%d %H:%M", time.localtime(stat.st_mtime)),
+            })
+    return docs
+
+
+def _rebuild_helpdesk_kb(college_id: int) -> int:
+    help_mod = sys.modules.get("helpdesk_agent.web.app")
+    if help_mod is not None and hasattr(help_mod, "rebuild_knowledge_base"):
+        return int(help_mod.rebuild_knowledge_base(college_id=int(college_id)))
+    from helpdesk_agent.retrieval import VectorStore
+    cid = int(college_id)
+    vs = VectorStore(
+        collection_name=f"college_{cid}_knowledge",
+        documents_dir=_helpdesk_college_docs_dir(cid),
+    )
+    return int(vs.rebuild_from_documents())
+
+
+@app.get("/api/helpdesk/documents")
+def list_helpdesk_documents(request: Request):
+    user = get_current_user_from_request(request)
+    if not user or user.get("role") != "hod" or not user.get("college_id"):
+        raise HTTPException(status_code=403, detail="Unauthorized: HOD access required.")
+
+    college_id = int(user["college_id"])
+    chunk_count = 0
+    try:
+        help_mod = sys.modules.get("helpdesk_agent.web.app")
+        if help_mod is not None and hasattr(help_mod, "get_vector_store"):
+            chunk_count = int(help_mod.get_vector_store(college_id=college_id).count())
+    except Exception:
+        chunk_count = 0
+
+    return {
+        "success": True,
+        "college_id": college_id,
+        "documents": _list_helpdesk_documents(college_id),
+        "indexed_chunks": chunk_count,
+    }
+
+
+@app.post("/api/helpdesk/handbook/upload")
+async def upload_helpdesk_handbook(
+    request: Request,
+    file: UploadFile = File(...),
+    replace_existing: bool = Form(True),
+):
+    user = get_current_user_from_request(request)
+    if not user or user.get("role") != "hod" or not user.get("college_id"):
+        raise HTTPException(status_code=403, detail="Unauthorized: HOD access required.")
+
+    college_id = int(user["college_id"])
+    docs_dir = _helpdesk_college_docs_dir(college_id)
+
+    raw_name = Path(file.filename or "").name
+    suffix = Path(raw_name).suffix.lower()
+    if not raw_name or suffix not in _HELPDESK_ALLOWED_EXTS:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported file type. Upload a PDF, TXT, MD, or DOCX college handbook.",
+        )
+
+    safe_stem = re.sub(r"[^a-zA-Z0-9._-]+", "_", Path(raw_name).stem).strip("._") or "college_handbook"
+    safe_filename = f"{safe_stem}{suffix}"
+
+    dest_path = (docs_dir / safe_filename).resolve()
+    if dest_path.parent != docs_dir.resolve():
+        raise HTTPException(status_code=400, detail="Invalid filename.")
+
+    content = bytearray()
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        content.extend(chunk)
+        if len(content) > _HELPDESK_MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"File exceeds maximum allowed size of {_HELPDESK_MAX_UPLOAD_BYTES // (1024 * 1024)} MB.",
+            )
+
+    if len(content) == 0:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    if replace_existing:
+        for existing in list(docs_dir.iterdir()):
+            if existing.is_file() and existing.suffix.lower() in _HELPDESK_ALLOWED_EXTS and existing.name != safe_filename:
+                existing.unlink(missing_ok=True)
+
+    dest_path.write_bytes(bytes(content))
+
+    try:
+        chunk_count = await asyncio.to_thread(_rebuild_helpdesk_kb, college_id)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Uploaded file, but failed to re-index knowledge base: {exc}")
+
+    return {
+        "success": True,
+        "college_id": college_id,
+        "filename": safe_filename,
+        "size_bytes": len(content),
+        "indexed_chunks": chunk_count,
+        "replaced_existing": replace_existing,
+        "documents": _list_helpdesk_documents(college_id),
+    }
+
+
+@app.delete("/api/helpdesk/documents/{filename}")
+async def delete_helpdesk_document(request: Request, filename: str):
+    user = get_current_user_from_request(request)
+    if not user or user.get("role") != "hod" or not user.get("college_id"):
+        raise HTTPException(status_code=403, detail="Unauthorized: HOD access required.")
+
+    college_id = int(user["college_id"])
+    docs_dir = _helpdesk_college_docs_dir(college_id)
+    safe_name = Path(filename).name
+    target = (docs_dir / safe_name).resolve()
+    if target.parent != docs_dir.resolve() or not target.is_file():
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    target.unlink(missing_ok=True)
+
+    try:
+        chunk_count = await asyncio.to_thread(_rebuild_helpdesk_kb, college_id)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Removed file, but failed to re-index knowledge base: {exc}")
+
+    return {
+        "success": True,
+        "college_id": college_id,
+        "deleted": safe_name,
+        "indexed_chunks": chunk_count,
+        "documents": _list_helpdesk_documents(college_id),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Account Management & Password Change / Reset Endpoints
+# ---------------------------------------------------------------------------
+
+@app.post("/api/account/change-password")
+def api_change_password(
+    request: Request,
+    current_password: str = Form(...),
+    new_password: str = Form(...),
+):
+    user = get_current_user_from_request(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    ok, message = change_user_password(user, current_password, new_password)
+    if not ok:
+        raise HTTPException(status_code=400, detail=message)
+    return {"success": True, "message": message}
+
+
+@app.post("/api/classroom/{classroom_id}/student/{prn}/edit")
+def api_edit_student(
+    request: Request,
+    classroom_id: int,
+    prn: str,
+    student_name: str = Form(...),
+    email: str = Form(...),
+):
+    user = get_current_user_from_request(request)
+    if not user or user.get("role") not in {"teacher", "hod"} or not user.get("college_id"):
+        raise HTTPException(status_code=403, detail="Unauthorized.")
+    ok, message = update_student_record(int(user["college_id"]), classroom_id, prn, student_name, email)
+    if not ok:
+        raise HTTPException(status_code=400, detail=message)
+    return {"success": True, "message": message}
+
+
+@app.post("/api/classroom/{classroom_id}/student/{prn}/reset-password")
+def api_reset_student_password(
+    request: Request,
+    classroom_id: int,
+    prn: str,
+    new_password: str = Form(...),
+):
+    user = get_current_user_from_request(request)
+    if not user or user.get("role") not in {"teacher", "hod"} or not user.get("college_id"):
+        raise HTTPException(status_code=403, detail="Unauthorized.")
+    ok, message = admin_reset_student_password(int(user["college_id"]), classroom_id, prn, new_password)
+    if not ok:
+        raise HTTPException(status_code=400, detail=message)
+    return {"success": True, "message": message}
+
+
+@app.delete("/api/classroom/{classroom_id}/student/{prn}")
+def api_delete_student(request: Request, classroom_id: int, prn: str):
+    user = get_current_user_from_request(request)
+    if not user or user.get("role") not in {"teacher", "hod"} or not user.get("college_id"):
+        raise HTTPException(status_code=403, detail="Unauthorized.")
+    ok, message = delete_student_record(int(user["college_id"]), classroom_id, prn)
+    if not ok:
+        raise HTTPException(status_code=400, detail=message)
+    return {"success": True, "message": message}
+
+
+@app.post("/api/staff/{teacher_id}/edit")
+def api_edit_teacher(
+    request: Request,
+    teacher_id: int,
+    teacher_name: str = Form(...),
+    email: str = Form(...),
+):
+    user = get_current_user_from_request(request)
+    if not user or user.get("role") != "hod" or not user.get("college_id"):
+        raise HTTPException(status_code=403, detail="Unauthorized: HOD access required.")
+    ok, message = update_teacher_record(int(user["college_id"]), teacher_id, teacher_name, email)
+    if not ok:
+        raise HTTPException(status_code=400, detail=message)
+    return {"success": True, "message": message}
+
+
+@app.post("/api/staff/{teacher_id}/reset-password")
+def api_reset_teacher_password(
+    request: Request,
+    teacher_id: int,
+    new_password: str = Form(...),
+):
+    user = get_current_user_from_request(request)
+    if not user or user.get("role") != "hod" or not user.get("college_id"):
+        raise HTTPException(status_code=403, detail="Unauthorized: HOD access required.")
+    ok, message = admin_reset_teacher_password(int(user["college_id"]), teacher_id, new_password)
+    if not ok:
+        raise HTTPException(status_code=400, detail=message)
+    return {"success": True, "message": message}
+
+
+@app.delete("/api/staff/{teacher_id}")
+def api_delete_teacher(request: Request, teacher_id: int):
+    user = get_current_user_from_request(request)
+    if not user or user.get("role") != "hod" or not user.get("college_id"):
+        raise HTTPException(status_code=403, detail="Unauthorized: HOD access required.")
+    ok, message = delete_teacher_record(int(user["college_id"]), teacher_id)
+    if not ok:
+        raise HTTPException(status_code=400, detail=message)
+    return {"success": True, "message": message}
+
 
 @app.post("/reset")
 def reset(session_id: str):
