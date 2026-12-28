@@ -1,0 +1,390 @@
+{% set variant = topbar_variant | default('public') %}
+{% set is_fixed = topbar_fixed | default(false) %}
+{% if variant == 'student' %}
+  {% set brand_href = '/dashboard' if current_role in ['teacher', 'hod'] else '/student/dashboard' %}
+  {% set brand_sub = 'Student intelligence workspace' %}
+{% elif variant == 'classroom' %}
+  {% set brand_href = '/dashboard' %}
+  {% set brand_sub = 'Classroom intelligence' %}
+{% elif variant == 'staff' %}
+  {% set brand_href = '/dashboard' %}
+  {% set brand_sub = 'Faculty management' %}
+{% elif variant == 'main_dashboard' %}
+  {% set brand_href = '/dashboard' %}
+  {% set brand_sub = 'Faculty workspace' %}
+{% elif variant == 'invite_student' %}
+  {% set brand_href = '/' %}
+  {% set brand_sub = 'Student onboarding' %}
+{% elif variant == 'invite_teacher' %}
+  {% set brand_href = '/' %}
+  {% set brand_sub = 'Faculty onboarding' %}
+{% elif variant in ['auth', 'otp'] %}
+  {% set brand_href = '/' %}
+  {% set brand_sub = 'Portal access' %}
+{% elif variant == 'help' %}
+  {% set brand_href = '/' %}
+  {% set brand_sub = 'Help & policies' %}
+{% elif variant == 'landing' %}
+  {% set brand_href = '#hero' %}
+  {% set brand_sub = 'Multi-agent core' %}
+{% elif variant == 'new_home' %}
+  {% set brand_href = '#hero' %}
+  {% set brand_sub = 'Campus AI OS' %}
+{% else %}
+  {% set brand_href = '/' %}
+  {% set brand_sub = 'Smart campus OS' %}
+{% endif %}
+
+<header class="cos-topbar{% if is_fixed %} cos-topbar--fixed{% endif %}" id="cosTopbar">
+  <div class="cos-topbar__inner">
+    <a class="cos-brand" href="{{ brand_href }}" aria-label="CampusOS Home">
+      <span class="cos-brand__mark" aria-hidden="true">C</span>
+      <span class="cos-brand__copy">
+        <span class="cos-brand__title">Campus<span>OS</span></span>
+        <span class="cos-brand__sub">{{ brand_sub }}</span>
+      </span>
+    </a>
+
+    <nav class="cos-nav" aria-label="Primary navigation">
+      {% if variant == 'landing' %}
+        <a class="cos-nav__link" href="#hero">Overview</a>
+        <a class="cos-nav__link" href="/agent/campus/">Campus Inquiry AI</a>
+        <a class="cos-nav__link" href="/help-center#help">Help Center</a>
+      {% elif variant == 'new_home' %}
+        <a class="cos-nav__link" href="#learning">Learning</a>
+        <a class="cos-nav__link" href="#career">Career</a>
+        <a class="cos-nav__link" href="#attendance">Attendance</a>
+        <a class="cos-nav__link cos-nav__link--accent" href="/agent/campus/">Campus Inquiry AI</a>
+        <a class="cos-nav__link" href="/help-center#help">Help Center</a>
+      {% elif variant in ['auth', 'otp'] %}
+        <a class="cos-nav__link" href="/">Home</a>
+        <a class="cos-nav__link" href="/help-center#help">Help Center</a>
+        <a class="cos-nav__link" href="/help-center#support">Support</a>
+      {% elif variant in ['invite_student', 'invite_teacher'] %}
+        <a class="cos-nav__link" href="/">Home</a>
+        <a class="cos-nav__link" href="/login">Portal Login</a>
+        <a class="cos-nav__link" href="/help-center#help">Onboarding Help</a>
+      {% elif variant == 'help' %}
+        <a class="cos-nav__link" href="#privacy-policy">Privacy Policy</a>
+        <a class="cos-nav__link" href="#terms">Terms</a>
+        <a class="cos-nav__link" href="#support">Support</a>
+        <a class="cos-nav__link" href="#help">Help Center</a>
+      {% elif variant == 'student' %}
+        <a class="cos-nav__link active" href="{% if current_role in ['teacher', 'hod'] %}/dashboard{% else %}/student/dashboard{% endif %}">Dashboard</a>
+        {% if current_role not in ['teacher', 'hod'] %}
+        <a class="cos-nav__link" href="#ai-agents">AI Agents</a>
+        {% endif %}
+        <a class="cos-nav__link" href="#attendance">Attendance</a>
+        <a class="cos-nav__link" href="#analytics">Analytics</a>
+        <a class="cos-nav__link" href="#calendar">Calendar</a>
+      {% elif variant == 'classroom' %}
+        <a class="cos-nav__link active" href="{% if current_role in ['teacher', 'hod'] %}/dashboard{% else %}/student/dashboard{% endif %}" onclick="setActiveNav(this)">Dashboard</a>
+        <a class="cos-nav__link" href="#analytics" onclick="setActiveNav(this)">Schedule</a>
+        <a class="cos-nav__link" href="#students" onclick="setActiveNav(this)">Students</a>
+        <a class="cos-nav__link" href="#quick-actions-panel" onclick="setActiveNav(this)">Actions</a>
+        {% if current_role == 'hod' %}
+        <a class="cos-nav__link" href="/staff">Staff</a>
+        {% endif %}
+      {% elif variant == 'staff' %}
+        <a class="cos-nav__link" href="/dashboard">Dashboard</a>
+        <a class="cos-nav__link active" href="/staff" aria-current="page">Staff</a>
+        <a class="cos-nav__link" href="#directory">Directory</a>
+        <a class="cos-nav__link" href="#pending-teacher-approvals">Approvals</a>
+      {% elif variant == 'main_dashboard' %}
+        <a id="nav-dashboard" class="cos-nav__link {% if request.url.path == '/dashboard' %}active{% endif %}" href="/dashboard">Dashboard</a>
+        <a id="nav-classes" class="cos-nav__link {% if request.url.path.startswith('/classroom') %}active{% endif %}" href="#classrooms">Classes</a>
+        {% if current_role == 'hod' %}
+        <a id="nav-staff" class="cos-nav__link {% if request.url.path == '/staff' %}active{% endif %}" href="/staff">Staff</a>
+        {% endif %}
+        <a id="nav-ai" class="cos-nav__link" href="#ai-workspace">AI Agents</a>
+        <a id="nav-analytics" class="cos-nav__link" href="#analytics">Analytics</a>
+        <a id="nav-quick-actions" class="cos-nav__link" href="#quick-actions">Quick Actions</a>
+      {% endif %}
+    </nav>
+
+    <div class="cos-topbar__actions">
+      {% if variant in ['landing', 'new_home'] %}
+        <a class="cos-pill-btn cos-pill-btn--hide-mobile" href="/login">
+          <span>{{ 'Portal Access' if variant == 'landing' else 'Launch Portal' }}</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+      {% elif variant == 'auth' %}
+        <a class="cos-nav__link cos-pill-btn--hide-mobile" href="/">Back to CampusOS</a>
+      {% elif variant == 'otp' %}
+        <a class="cos-nav__link cos-pill-btn--hide-mobile" href="/login">Back to Login</a>
+      {% elif variant == 'invite_student' %}
+        <span class="cos-topbar-badge">Student Onboarding</span>
+      {% elif variant == 'invite_teacher' %}
+        <span class="cos-topbar-badge">Faculty Onboarding</span>
+      {% elif variant == 'help' %}
+        {% if auth_user and auth_user.get('role') %}
+          {% set dash_href = '/student/dashboard' if auth_user.get('role') == 'student' else '/dashboard' %}
+          <a class="cos-pill-btn cos-pill-btn--hide-mobile" href="{{ dash_href }}">Go to Dashboard</a>
+        {% else %}
+          <a class="cos-pill-btn cos-pill-btn--hide-mobile" href="/login">Sign In</a>
+        {% endif %}
+      {% elif variant == 'student' %}
+        <label class="cos-search" aria-label="Global search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="globalSearch" type="search" placeholder="Search campus workspace" />
+        </label>
+        <div class="cos-avatar-wrap notification-wrapper" data-cos-menu-wrap>
+          <button class="cos-icon-btn" id="notificationsTrigger" aria-label="Notifications" type="button" data-cos-menu-trigger aria-haspopup="true" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </button>
+          <div class="notification-menu" id="notificationMenu" role="menu" data-cos-menu>
+            <div class="profile-menu-header">Notifications</div>
+            <div class="notification-item">No notifications yet. We’ll add them later.</div>
+          </div>
+        </div>
+        <div class="cos-avatar-wrap profile-wrapper" data-cos-menu-wrap>
+          {% set profile_name = viewer_name if current_role in ['teacher', 'hod'] else student_name %}
+          <button class="cos-avatar-btn" type="button" id="profileTrigger" data-cos-menu-trigger aria-haspopup="true" aria-expanded="false">
+            <span class="cos-avatar-circle" aria-hidden="true">{{ profile_name[0] | upper if profile_name else 'S' }}</span>
+            <span class="cos-avatar-meta avatar-meta">
+              <strong>{{ profile_name or student_name or 'Profile' }}</strong>
+              <span>{{ (viewer_role or current_role or 'student') | upper }}</span>
+            </span>
+          </button>
+          <div class="profile-menu" id="profileMenu" role="menu" data-cos-menu>
+            <div class="profile-menu-header">{% if current_role in ['teacher', 'hod'] %}Viewer profile{% else %}Student information{% endif %}</div>
+            {% if current_role in ['teacher', 'hod'] %}
+            <div class="profile-info-item"><span>Name</span><strong>{{ viewer_name or 'Teacher' }}</strong></div>
+            <div class="profile-info-item"><span>Role</span><strong>{{ 'Teacher' if viewer_role == 'teacher' else 'HOD' }}</strong></div>
+            <div class="profile-info-item"><span>College</span><strong>{{ college_name or college_id or 'Campus' }}</strong></div>
+            <div class="profile-info-item"><span>Viewing</span><strong>{{ student_name or 'Student profile' }}</strong></div>
+            {% else %}
+            <div class="profile-info-item"><span>Name</span><strong>{{ student_name }}</strong></div>
+            <div class="profile-info-item"><span>Email</span><strong>{{ student_email }}</strong></div>
+            <div class="profile-info-item"><span>PRN</span><strong>{{ student_prn }}</strong></div>
+            <div class="profile-info-item"><span>College ID</span><strong>{{ college_id }}</strong></div>
+            <div class="profile-info-item"><span>Classroom</span><strong>{{ classroom_name }}</strong></div>
+            {% endif %}
+            <a class="logout-btn" href="/logout">Logout</a>
+          </div>
+        </div>
+      {% elif variant == 'classroom' %}
+        <div class="cos-search" role="search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" placeholder="Search students, PRN, email" id="globalSearchInput" aria-label="Search students" />
+        </div>
+        <button class="cos-pill-btn cos-pill-btn--hide-mobile" type="button" onclick="openInviteModal()">Invite Student</button>
+        <div class="cos-avatar-wrap notification-wrapper" data-cos-menu-wrap>
+          <button class="cos-icon-btn" type="button" id="notificationToggle" data-cos-menu-trigger aria-haspopup="true" aria-expanded="false" aria-label="Notifications">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </button>
+          <div class="notification-menu" id="notificationMenu" data-cos-menu>
+            <div class="profile-menu-header">Notifications</div>
+            <div class="notification-item">Attendance submitted for the latest session.</div>
+            <div class="notification-item">2 students are approaching the threshold.</div>
+            <div class="notification-item">A new AI recommendation is ready.</div>
+          </div>
+        </div>
+        <button class="cos-icon-btn" type="button" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle classroom view theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <div class="cos-avatar-wrap profile-wrapper" data-cos-menu-wrap>
+          <button class="cos-avatar-btn" type="button" id="profileToggle" data-cos-menu-trigger aria-haspopup="true" aria-expanded="false">
+            <span class="cos-avatar-circle">{{ current_user_name[0] | upper if current_user_name else (college.creator[0] | upper if (college and college.creator) else 'F') }}</span>
+            <span class="cos-avatar-meta avatar-meta">
+              <strong>{{ current_user_name or (college.creator if college else None) or 'Staff' }}</strong>
+              <span>{{ current_role | upper if current_role else 'FACULTY' }}</span>
+            </span>
+          </button>
+          <div class="profile-menu" id="profileMenu" data-cos-menu>
+            <div class="profile-menu-header">My Account</div>
+            <div class="profile-info-item"><span>Name</span><strong>{{ current_user_name or (college.creator if college else None) or 'Faculty' }}</strong></div>
+            <div class="profile-info-item"><span>Role</span><strong>{{ current_role | title }}</strong></div>
+            <div class="profile-info-item"><span>College</span><strong>{{ (college.college_name if college else 'Campus College') }}</strong></div>
+            {% if current_role == 'hod' %}
+            <a class="profile-info-item" href="/staff"><span>Manage Staff</span><strong>-&gt;</strong></a>
+            {% endif %}
+            <a class="profile-info-item" href="/dashboard"><span>Dashboard</span><strong>-&gt;</strong></a>
+            <a class="logout-btn" href="/logout">Logout</a>
+          </div>
+        </div>
+      {% elif variant == 'staff' %}
+        <label class="cos-search" aria-label="Global faculty search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="globalSearch" type="search" placeholder="Search faculty, email, department..." />
+        </label>
+        <button class="cos-pill-btn cos-pill-btn--hide-mobile" type="button" data-open-modal="inviteModal">Invite Teacher</button>
+        <div class="cos-avatar-wrap drop-wrap notification-wrapper" data-cos-menu-wrap>
+          <button class="cos-icon-btn" id="notificationButton" type="button" data-cos-menu-trigger aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+            <i class="notification-dot"></i>
+          </button>
+          <div class="dropdown notification-menu" id="notificationMenu" data-cos-menu>
+            <div class="drop-heading"><strong>Notifications</strong><button class="text-button" id="markRead" type="button">Mark all as read</button></div>
+            <div class="notification-item"><div class="notice-copy"><b>New faculty joined</b><br>A faculty member was added to your college.<span class="notice-time">Just now</span></div><i class="unread"></i></div>
+            <div class="notification-item"><div class="notice-copy"><b>Invitation ready</b><br>Your teacher join link is available to share.<span class="notice-time">Today</span></div><i class="unread"></i></div>
+            <div class="notification-item"><div class="notice-copy"><b>Faculty directory updated</b><br>Review your current faculty record list.<span class="notice-time">Earlier this week</span></div></div>
+            <a class="drop-footer" href="#activity">View all notifications</a>
+          </div>
+        </div>
+        <div class="cos-avatar-wrap drop-wrap profile-wrapper" data-cos-menu-wrap>
+          <button class="cos-avatar-btn" id="profileButton" type="button" data-cos-menu-trigger aria-haspopup="true" aria-expanded="false">
+            <span class="cos-avatar-circle">{{ college.college_name[:1] | upper }}</span>
+            <span class="cos-avatar-meta avatar-meta">
+              <strong>{{ college.college_name | title }}</strong>
+              <span>{{ (current_role or 'hod') | upper }}</span>
+            </span>
+          </button>
+          <div class="dropdown profile-menu" id="profileMenu" data-cos-menu>
+            <div class="profile-menu-header">Account</div>
+            <a href="/dashboard">Main Dashboard</a>
+            <a href="/help-center#help">Help Center</a>
+            <a class="logout" href="/logout">Logout</a>
+          </div>
+        </div>
+      {% elif variant == 'main_dashboard' %}
+        <div class="cos-search" role="search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="navbar-search" type="search" placeholder="Search classes or students" aria-label="Search classes or students" />
+        </div>
+        <div class="cos-avatar-wrap notification-wrapper" data-cos-menu-wrap>
+          <button id="notification-btn" class="cos-icon-btn" type="button" data-cos-menu-trigger aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </button>
+          <div id="notification-menu" class="notification-menu" role="menu" data-cos-menu>
+            <div class="profile-menu-header">Notifications</div>
+            <div class="notification-item">Attendance submitted for your active classes.</div>
+            <div class="notification-item">Low attendance alert for review.</div>
+            <div class="notification-item">New AI recommendations ready.</div>
+          </div>
+        </div>
+        <div class="cos-avatar-wrap profile-wrapper" data-cos-menu-wrap>
+          <button id="profile-toggle" type="button" class="cos-avatar-btn" data-cos-menu-trigger aria-haspopup="true" aria-expanded="false">
+            <span class="cos-avatar-circle">{{ current_user_name[0] | upper if current_user_name else (college.creator[0] | upper if college.creator else 'F') }}</span>
+            <span class="cos-avatar-meta avatar-meta">
+              <strong>{{ current_user_name or college.creator }}</strong>
+              <span>{{ current_role | upper if current_role else 'FACULTY' }}</span>
+            </span>
+          </button>
+          <div id="profile-menu" class="profile-menu" role="menu" data-cos-menu>
+            <div class="profile-menu-header">My Account</div>
+            <div class="profile-info-item"><span>Name</span><strong>{{ current_user_name or college.creator }}</strong></div>
+            <div class="profile-info-item"><span>Role</span><strong>{{ current_role | upper if current_role else 'FACULTY' }}</strong></div>
+            <div class="profile-info-item"><span>College</span><strong>{{ college.college_name | title }}</strong></div>
+            {% if current_role == 'hod' %}
+            <a class="profile-info-item" href="/staff"><span>Manage Staff</span><strong>-&gt;</strong></a>
+            {% endif %}
+            <a class="profile-info-item" href="#classrooms"><span>My Classes</span><strong>-&gt;</strong></a>
+            <a class="logout-btn" href="/logout">Logout</a>
+          </div>
+        </div>
+      {% endif %}
+
+      <button type="button" class="cos-menu-toggle" id="cosMobileMenuBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="cosMobileDrawer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="cos-drawer-backdrop" id="cosDrawerBackdrop" aria-hidden="true"></div>
+<aside class="cos-mobile-drawer" id="cosMobileDrawer" role="dialog" aria-modal="true" aria-label="Mobile navigation" aria-hidden="true">
+  <div class="cos-mobile-drawer__head">
+    <a class="cos-brand" href="{{ brand_href }}">
+      <span class="cos-brand__mark" aria-hidden="true">C</span>
+      <span class="cos-brand__copy">
+        <span class="cos-brand__title">Campus<span>OS</span></span>
+        <span class="cos-brand__sub">{{ brand_sub }}</span>
+      </span>
+    </a>
+    <button type="button" class="cos-modal__close" id="cosDrawerCloseBtn" aria-label="Close navigation menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="cos-mobile-drawer__body">
+    {% if variant in ['student', 'classroom', 'staff', 'main_dashboard'] %}
+      {% set search_target = 'globalSearchInput' if variant == 'classroom' else ('navbar-search' if variant == 'main_dashboard' else 'globalSearch') %}
+      <label class="cos-drawer-search" aria-label="Search workspace">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="cosDrawerSearch" type="search" placeholder="Search..." data-target-search="{{ search_target }}" />
+      </label>
+    {% endif %}
+
+    <div class="cos-mobile-drawer__section-label">Navigation</div>
+    {% if variant == 'landing' %}
+      <a class="cos-drawer-link" href="#hero">Overview</a>
+      <a class="cos-drawer-link" href="/agent/campus/">Campus Inquiry AI</a>
+      <a class="cos-drawer-link" href="/help-center#help">Help Center</a>
+      <a class="cos-drawer-link cos-drawer-link--primary" href="/login">Portal Access</a>
+    {% elif variant == 'new_home' %}
+      <a class="cos-drawer-link" href="#learning">Learning Agent</a>
+      <a class="cos-drawer-link" href="#career">Career Agent</a>
+      <a class="cos-drawer-link" href="#attendance">Attendance Agent</a>
+      <a class="cos-drawer-link" href="/agent/campus/">Campus Inquiry AI</a>
+      <a class="cos-drawer-link" href="/help-center#help">Help Center</a>
+      <a class="cos-drawer-link cos-drawer-link--primary" href="/login">Launch Portal</a>
+    {% elif variant in ['auth', 'otp'] %}
+      <a class="cos-drawer-link" href="/">Home</a>
+      <a class="cos-drawer-link" href="/login">Portal Login</a>
+      <a class="cos-drawer-link" href="/help-center#help">Help Center</a>
+      <a class="cos-drawer-link" href="/help-center#support">Support</a>
+    {% elif variant in ['invite_student', 'invite_teacher'] %}
+      <a class="cos-drawer-link" href="/">Home</a>
+      <a class="cos-drawer-link" href="/login">Portal Login</a>
+      <a class="cos-drawer-link" href="/help-center#help">Onboarding Help</a>
+      <a class="cos-drawer-link" href="/help-center#support">Support</a>
+    {% elif variant == 'help' %}
+      <a class="cos-drawer-link" href="#privacy-policy">Privacy Policy</a>
+      <a class="cos-drawer-link" href="#terms">Terms &amp; Conditions</a>
+      <a class="cos-drawer-link" href="#support">Support</a>
+      <a class="cos-drawer-link" href="#help">Help Center</a>
+      {% if auth_user and auth_user.get('role') %}
+        {% set dash_href = '/student/dashboard' if auth_user.get('role') == 'student' else '/dashboard' %}
+        <a class="cos-drawer-link cos-drawer-link--primary" href="{{ dash_href }}">Go to Dashboard</a>
+      {% else %}
+        <a class="cos-drawer-link cos-drawer-link--primary" href="/login">Sign In</a>
+      {% endif %}
+    {% elif variant == 'student' %}
+      <a class="cos-drawer-link active" href="{% if current_role in ['teacher', 'hod'] %}/dashboard{% else %}/student/dashboard{% endif %}">Dashboard</a>
+      {% if current_role not in ['teacher', 'hod'] %}
+      <a class="cos-drawer-link" href="#ai-agents">AI Agents</a>
+      {% endif %}
+      <a class="cos-drawer-link" href="#attendance">Attendance</a>
+      <a class="cos-drawer-link" href="#analytics">Analytics</a>
+      <a class="cos-drawer-link" href="#calendar">Calendar</a>
+      <a class="cos-drawer-link" href="/help-center#help">Help Center</a>
+      <a class="cos-drawer-link cos-drawer-link--danger" href="/logout">Logout</a>
+    {% elif variant == 'classroom' %}
+      <a class="cos-drawer-link active" href="{% if current_role in ['teacher', 'hod'] %}/dashboard{% else %}/student/dashboard{% endif %}">Dashboard</a>
+      <a class="cos-drawer-link" href="#analytics">Schedule &amp; Analytics</a>
+      <a class="cos-drawer-link" href="#students">Students</a>
+      <a class="cos-drawer-link" href="#quick-actions-panel">Actions</a>
+      {% if current_role == 'hod' %}
+      <a class="cos-drawer-link" href="/staff">Staff Directory</a>
+      {% endif %}
+      <button type="button" class="cos-drawer-link cos-drawer-link--primary" onclick="document.getElementById('cosDrawerCloseBtn').click(); openInviteModal();">Invite Student</button>
+      <a class="cos-drawer-link" href="/help-center#help">Help Center</a>
+      <a class="cos-drawer-link cos-drawer-link--danger" href="/logout">Logout</a>
+    {% elif variant == 'staff' %}
+      <a class="cos-drawer-link" href="/dashboard">Dashboard</a>
+      <a class="cos-drawer-link active" href="/staff">Staff Directory</a>
+      <a class="cos-drawer-link" href="#pending-teacher-approvals">Pending Approvals</a>
+      <button type="button" class="cos-drawer-link cos-drawer-link--primary" onclick="document.getElementById('cosDrawerCloseBtn').click(); document.querySelector('[data-open-modal=inviteModal]')?.click();">Invite Teacher</button>
+      <a class="cos-drawer-link" href="/help-center#help">Help Center</a>
+      <a class="cos-drawer-link cos-drawer-link--danger" href="/logout">Logout</a>
+    {% elif variant == 'main_dashboard' %}
+      <a class="cos-drawer-link active" href="/dashboard">Dashboard</a>
+      <a class="cos-drawer-link" href="#classrooms">Classes</a>
+      {% if current_role == 'hod' %}
+      <a class="cos-drawer-link" href="/staff">Staff Directory</a>
+      {% endif %}
+      <a class="cos-drawer-link" href="#ai-workspace">AI Agents</a>
+      <a class="cos-drawer-link" href="#analytics">Analytics</a>
+      <a class="cos-drawer-link" href="#quick-actions">Quick Actions</a>
+      <a class="cos-drawer-link" href="/help-center#help">Help Center</a>
+      <a class="cos-drawer-link cos-drawer-link--danger" href="/logout">Logout</a>
+    {% endif %}
+  </div>
+</aside>
