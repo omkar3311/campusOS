@@ -230,7 +230,7 @@
 
     // --- Scene, Camera, Renderer ---
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x040407, 0.028);
+    scene.fog = new THREE.FogExp2(0xF6F8FC, 0.02);
 
     const camera = new THREE.PerspectiveCamera(
       50,
@@ -253,15 +253,15 @@
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
     scene.add(ambientLight);
 
-    const cyanPoint = new THREE.PointLight(0x38bdf8, 3.5, 80);
+    const cyanPoint = new THREE.PointLight(0x3867F4, 2.2, 80);
     cyanPoint.position.set(15, 12, 18);
     scene.add(cyanPoint);
 
-    const violetPoint = new THREE.PointLight(0x818cf8, 3.0, 80);
+    const violetPoint = new THREE.PointLight(0x0EA5E9, 2.0, 80);
     violetPoint.position.set(-15, -10, 15);
     scene.add(violetPoint);
 
-    const emeraldPoint = new THREE.PointLight(0x34d399, 2.5, 70);
+    const emeraldPoint = new THREE.PointLight(0x16A34A, 1.8, 70);
     emeraldPoint.position.set(0, -18, 10);
     scene.add(emeraldPoint);
 
@@ -419,7 +419,7 @@
     // --- 3D Holographic Laser Plane ---
     const laserPlaneGeo = new THREE.PlaneGeometry(16, 0.08);
     const laserPlaneMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+      color: 0x3867F4,
       transparent: true,
       opacity: 0,
       side: THREE.DoubleSide
@@ -430,12 +430,12 @@
 
     // --- 3D Wireframe Reactor Rings ---
     const ringGeo1 = new THREE.TorusGeometry(8.5, 0.04, 16, 100);
-    const ringMat1 = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, wireframe: true });
+    const ringMat1 = new THREE.MeshBasicMaterial({ color: 0x3867F4, transparent: true, opacity: 0.24, wireframe: true });
     const wireRing1 = new THREE.Mesh(ringGeo1, ringMat1);
     scene.add(wireRing1);
 
     const ringGeo2 = new THREE.TorusGeometry(12.5, 0.03, 16, 100);
-    const ringMat2 = new THREE.MeshBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.25, wireframe: true });
+    const ringMat2 = new THREE.MeshBasicMaterial({ color: 0x0EA5E9, transparent: true, opacity: 0.20, wireframe: true });
     const wireRing2 = new THREE.Mesh(ringGeo2, ringMat2);
     wireRing2.rotation.x = Math.PI * 0.45;
     scene.add(wireRing2);
@@ -842,13 +842,13 @@
     if (!moodLight || reduceMotion) return;
 
     const moods = [
-      { id: "hero", color: "radial-gradient(circle at 50% 30%, rgba(59, 130, 246, 0.18), transparent 65%)" },
-      { id: "problem", color: "radial-gradient(circle at 50% 40%, rgba(239, 68, 68, 0.14), transparent 60%)" },
-      { id: "agent-1", color: "radial-gradient(circle at 60% 50%, rgba(56, 189, 248, 0.2), transparent 65%)" },
-      { id: "agent-2", color: "radial-gradient(circle at 40% 50%, rgba(129, 140, 248, 0.2), transparent 65%)" },
-      { id: "agent-3", color: "radial-gradient(circle at 60% 50%, rgba(56, 189, 248, 0.2), transparent 65%)" },
-      { id: "agent-4", color: "radial-gradient(circle at 40% 50%, rgba(52, 211, 153, 0.2), transparent 65%)" },
-      { id: "orchestration", color: "radial-gradient(circle at 50% 50%, rgba(129, 140, 248, 0.22), rgba(52, 211, 153, 0.12) 50%, transparent 70%)" }
+      { id: "hero", color: "radial-gradient(circle at 50% 30%, rgba(56, 103, 244, 0.08), transparent 65%)" },
+      { id: "problem", color: "radial-gradient(circle at 50% 40%, rgba(37, 99, 235, 0.07), transparent 60%)" },
+      { id: "agent-1", color: "radial-gradient(circle at 60% 50%, rgba(56, 103, 244, 0.08), transparent 65%)" },
+      { id: "agent-2", color: "radial-gradient(circle at 40% 50%, rgba(14, 165, 233, 0.08), transparent 65%)" },
+      { id: "agent-3", color: "radial-gradient(circle at 60% 50%, rgba(37, 99, 235, 0.08), transparent 65%)" },
+      { id: "agent-4", color: "radial-gradient(circle at 40% 50%, rgba(22, 163, 74, 0.08), transparent 65%)" },
+      { id: "orchestration", color: "radial-gradient(circle at 50% 50%, rgba(56, 103, 244, 0.09), transparent 70%)" }
     ];
 
     moods.forEach(({ id, color }) => {
