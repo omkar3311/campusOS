@@ -9,52 +9,221 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        :root { --primary: #3867f4; --primary-hover: #2858e7; --dark: #171f3a; --bg: #f7f8fb; --card-bg: #ffffff; --border: #e8ebf1; --muted: #6b7280; --shadow: 0 18px 45px rgba(27,39,73,.12); }
+        :root {
+            --primary: #3867f4;
+            --primary-hover: #2858e7;
+            --navy: #171f3a;
+            --dark: #172033;
+            --bg: #f7f8fb;
+            --card-bg: #ffffff;
+            --border: #e4e8f0;
+            --muted: #64748b;
+            --success: #15803d;
+            --danger: #b91c1c;
+            --shadow: 0 20px 52px rgba(23, 32, 51, 0.1);
+        }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { min-height: 100vh; background: var(--bg); color: var(--dark); font-family: "DM Sans", sans-serif; display: flex; flex-direction: column; }
-        
-        .topbar { height: 76px; background: rgba(255,255,255,0.88); backdrop-filter: blur(18px); border-bottom: 1px solid rgba(225,229,237,0.85); display: flex; align-items: center; justify-content: center; padding: 0 28px; }
-        .brand-group { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--dark); }
-        .brand-mark { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg,#486ff6,#795ce4); color: #fff; display: grid; place-items: center; font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 16px; box-shadow: 0 7px 16px rgba(67,101,240,.28); }
-        .brand-text { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 18px; }
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at top left, rgba(56, 103, 244, 0.08), transparent 28%),
+                radial-gradient(circle at bottom right, rgba(118, 86, 223, 0.08), transparent 28%),
+                var(--bg);
+            color: var(--dark);
+            font-family: "DM Sans", sans-serif;
+            display: flex;
+            flex-direction: column;
+        }
+        button, input { font: inherit; }
 
-        .page-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 24px; }
-        .card-container { display: grid; grid-template-columns: 1fr 220px; gap: 28px; width: 100%; max-width: 680px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow); padding: 36px; }
-        @media(max-width: 640px) { .card-container { grid-template-columns: 1fr; padding: 24px; } }
+        .topbar {
+            height: 76px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(18px);
+            border-bottom: 1px solid rgba(225, 229, 237, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 max(24px, calc((100vw - 1040px) / 2));
+        }
+        .brand-group { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--navy); }
+        .brand-mark {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: linear-gradient(135deg, #486ff6, #795ce4);
+            color: #fff; display: grid; place-items: center;
+            font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 16px;
+            box-shadow: 0 7px 16px rgba(67, 101, 240, .28);
+        }
+        .brand-text { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+        .topbar-badge {
+            padding: 6px 12px; border-radius: 999px;
+            background: #eef2ff; color: var(--primary);
+            font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+        }
 
-        .form-section h1 { font-family: "Plus Jakarta Sans", sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
-        .form-section p { color: var(--muted); font-size: 13px; margin-bottom: 20px; line-height: 1.5; }
-        
+        .page-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 36px 20px; }
+        .card-container {
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(230px, 0.75fr);
+            gap: 32px;
+            width: 100%;
+            max-width: 860px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            box-shadow: var(--shadow);
+            padding: 36px;
+            align-items: start;
+        }
+        @media(max-width: 760px) {
+            .card-container { grid-template-columns: 1fr; padding: 24px; gap: 24px; }
+        }
+        .card-container.card-container--single {
+            grid-template-columns: 1fr;
+            max-width: 660px;
+        }
+        .reg-details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        @media(max-width: 540px) { .reg-details-grid { grid-template-columns: 1fr; } }
+        .reg-detail-item {
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+        }
+        .reg-detail-item span {
+            display: block;
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .reg-detail-item strong {
+            display: block;
+            margin-top: 2px;
+            font-size: 13.5px;
+            color: var(--navy);
+            word-break: break-word;
+        }
+
+        .eyebrow {
+            font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+            color: var(--primary); margin-bottom: 8px;
+        }
+        .form-section h1 {
+            font-family: "Plus Jakarta Sans", sans-serif; font-size: 26px; font-weight: 800;
+            letter-spacing: -0.025em; margin-bottom: 6px; color: var(--navy);
+        }
+        .form-section > p { color: var(--muted); font-size: 13.5px; margin-bottom: 18px; line-height: 1.55; }
+
         .info-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
-        .info-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; background: #eef2ff; color: var(--primary); font-size: 12px; font-weight: 700; }
+        .info-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 7px 12px; border-radius: 10px;
+            background: #eef2ff; color: var(--primary); font-size: 12px; font-weight: 700;
+            border: 1px solid #dbe4ff;
+        }
 
-        .message { padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; font-weight: 600; }
-        .message.error { background: #fff0f1; color: #d85165; border: 1px solid #ffdfe2; }
-        .message.success { background: #ebfbf2; color: #19734e; border: 1px solid #d4f4e2; }
+        .message { padding: 12px 14px; border-radius: 11px; margin-bottom: 16px; font-size: 13px; font-weight: 600; line-height: 1.45; }
+        .message.error { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
+        .message.success { background: #ecfdf5; color: var(--success); border: 1px solid #a7f3d0; }
 
-        .form-group { margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; }
-        .form-group label { font-size: 12px; font-weight: 700; color: #374151; text-transform: uppercase; letter-spacing: 0.04em; }
-        .form-group input { padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; outline: none; transition: 0.2s; background: #fbfcfe; }
-        .form-group input:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px #eaf0ff; }
+        .form-grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media(max-width: 540px) { .form-grid-two { grid-template-columns: 1fr; } }
+        .form-group { margin-bottom: 15px; display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 11.5px; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: 0.04em; }
+        .form-group input {
+            padding: 11px 14px; border: 1px solid var(--border); border-radius: 11px;
+            font-size: 13.5px; outline: none; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+            background: #fbfcfe; color: var(--dark);
+        }
+        .form-group input:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(56, 103, 244, 0.14); }
+        .form-group input[readonly] { background: #f1f5f9; color: #475569; cursor: not-allowed; }
+        .locked-hint { font-size: 11.5px; color: var(--primary); font-weight: 600; }
 
-        .btn-row { display: flex; gap: 10px; margin-top: 22px; }
-        .btn { flex: 1; padding: 12px 18px; border-radius: 10px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.2s ease; text-decoration: none; text-align: center; }
-        .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 6px 14px rgba(56,103,244,.22); }
-        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
-        .btn-secondary { background: #f1f3f7; color: #536078; border: 1px solid #e1e5ec; }
-        .btn-secondary:hover { background: #e5e8f0; }
+        .summary-box {
+            padding: 15px; border-radius: 14px; background: #f8fafc; border: 1px solid var(--border);
+            margin-bottom: 18px; font-size: 12.5px; line-height: 1.65; color: #475569;
+        }
+        .summary-box strong { color: var(--navy); }
+        .otp-input { text-align: center; font-family: monospace; font-size: 26px !important; letter-spacing: 0.45em; font-weight: 800; }
+        .resend-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+        .resend-btn { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border); background: #fff; color: var(--dark); font-weight: 700; font-size: 12px; cursor: pointer; transition: background .18s; }
+        .resend-btn:hover:not(:disabled) { background: #f1f5f9; }
+        .resend-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-        .qr-section { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; border: 1px dashed #cfd6e4; border-radius: 16px; background: #fafbfe; text-align: center; }
-        .qr-section img { width: 150px; height: 150px; border-radius: 10px; border: 1px solid var(--border); background: #fff; padding: 6px; }
-        .qr-section span { margin-top: 10px; font-size: 11px; font-weight: 700; color: var(--muted); }
+        .approval-card {
+            border: 1px solid #bbf7d0;
+            background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 4px;
+        }
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 12px; border-radius: 999px;
+            background: #dcfce7; color: #166534;
+            font-size: 12px; font-weight: 800; margin-bottom: 12px;
+        }
+        .approval-card h2 {
+            font-family: "Plus Jakarta Sans", sans-serif; font-size: 19px; font-weight: 800;
+            color: var(--navy); margin-bottom: 8px;
+        }
+        .approval-card p { font-size: 13px; color: #334155; line-height: 1.6; margin-bottom: 14px; }
+        .id-reminder-box {
+            background: #ffffff; border: 1px solid #dbe4ff; border-radius: 12px;
+            padding: 14px 16px; margin-bottom: 14px;
+        }
+        .id-reminder-title {
+            font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--primary); margin-bottom: 10px;
+        }
+        .id-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media(max-width: 480px) { .id-grid { grid-template-columns: 1fr; } }
+        .id-chip {
+            padding: 10px 12px; border-radius: 10px; background: #f8faff; border: 1px solid #e2e8f5;
+        }
+        .id-chip span { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+        .id-chip strong { display: block; font-size: 16px; color: var(--navy); font-family: "Plus Jakarta Sans", sans-serif; margin-top: 2px; }
+
+        .btn-row { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+        .btn {
+            flex: 1; min-width: 140px; padding: 12px 18px; border-radius: 11px; border: none;
+            font-weight: 700; font-size: 13.5px; cursor: pointer; transition: 0.2s ease;
+            text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 8px 18px rgba(56, 103, 244, .24); }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
+        .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+        .btn-secondary { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+        .btn-secondary:hover { background: #e2e8f0; }
+
+        .qr-section {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 24px 20px; border: 1px solid var(--border); border-radius: 18px;
+            background: linear-gradient(180deg, #fafbfe 0%, #f3f6fc 100%);
+            text-align: center; height: 100%;
+        }
+        .qr-section h2 {
+            font-family: "Plus Jakarta Sans", sans-serif; font-size: 16px; font-weight: 800;
+            color: var(--navy); margin-bottom: 6px;
+        }
+        .qr-desc { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 16px; }
+        .qr-frame {
+            padding: 10px; border-radius: 14px; background: #fff; border: 1px solid var(--border);
+            box-shadow: 0 8px 20px rgba(23, 32, 51, 0.05);
+        }
+        .qr-section img { width: 154px; height: 154px; display: block; border-radius: 8px; }
+        .qr-caption { margin-top: 12px; font-size: 11px; font-weight: 700; color: var(--muted); }
 
         .campusos-footer { margin-top: auto; border-top: 1px solid var(--border); padding: 18px 28px; background: #fff; }
-        .campusos-footer-inner { max-width: 1380px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: #8c95a7; font-size: 11px; }
+        .campusos-footer-inner { max-width: 1040px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: #8c95a7; font-size: 11px; }
         .campusos-footer-brand { font: 800 13px "Plus Jakarta Sans", sans-serif; color: #59647c; }
-
-        .scroll-reveal { transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), filter 0.8s cubic-bezier(0.16, 1, 0.3, 1); will-change: transform, opacity, filter; }
-        .scroll-reveal.below { opacity: 0; transform: translateY(40px) scale(0.96); filter: blur(6px); }
-        .scroll-reveal.above { opacity: 0; transform: translateY(-40px) scale(0.96); filter: blur(6px); }
     </style>
 </head>
 <body>
@@ -63,98 +232,270 @@
             <div class="brand-mark">C</div>
             <span class="brand-text">CampusOS</span>
         </a>
+        <span class="topbar-badge">Student Onboarding</span>
     </header>
 
     <div class="page-wrap">
-        <div class="card-container">
+        <div class="card-container{% if awaiting_approval %} card-container--single{% endif %}">
             <div class="form-section">
-                <h1>Student Registration</h1>
-                <p>Fill in your details to join your classroom on CampusOS.</p>
+                {% if awaiting_approval %}
+                    <div class="approval-card" role="status">
+                        <span class="status-badge">✓ Pending Teacher Approval</span>
+                        <h1 style="font-size:24px;margin-bottom:8px;">Your registration is being processed!</h1>
+                        <p>
+                            Your email has been successfully verified. Your registration request has been submitted and is waiting for your classroom teacher's approval.
+                        </p>
+
+                        <div class="reg-details-grid">
+                            <div class="reg-detail-item">
+                                <span>Student Name</span>
+                                <strong>{{ submitted_name }}</strong>
+                            </div>
+                            <div class="reg-detail-item">
+                                <span>Registered Email</span>
+                                <strong>{{ submitted_email }}</strong>
+                            </div>
+                            <div class="reg-detail-item">
+                                <span>PRN / Roll Number</span>
+                                <strong>{{ submitted_prn }}</strong>
+                            </div>
+                            <div class="reg-detail-item">
+                                <span>Registration Status</span>
+                                <strong style="color:#b45309;">Pending Teacher Approval</strong>
+                            </div>
+                            <div class="reg-detail-item">
+                                <span>College ID</span>
+                                <strong>{{ college_id }}</strong>
+                            </div>
+                            <div class="reg-detail-item">
+                                <span>Class ID · Classroom</span>
+                                <strong>{{ classroom_id }} · {{ classroom_name }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="id-reminder-box">
+                            <div class="id-reminder-title">Remember your login details</div>
+                            <div class="id-grid">
+                                <div class="id-chip">
+                                    <span>College ID</span>
+                                    <strong>{{ college_id }}</strong>
+                                </div>
+                                <div class="id-chip">
+                                    <span>Class ID</span>
+                                    <strong>{{ classroom_id }}</strong>
+                                </div>
+                            </div>
+                            <p style="margin:10px 0 0 0;font-size:12.5px;color:#334155;">
+                                <strong>Password:</strong> The password you created during registration.
+                            </p>
+                            <p style="margin:6px 0 0 0;font-size:12px;color:#475569;">
+                                You will receive an email notification once your classroom teacher reviews your registration. You can log in only after approval.
+                            </p>
+                        </div>
+
+                        <div class="btn-row">
+                            <a href="/login" class="btn btn-primary">Go to Login Page</a>
+                            <a href="/" class="btn btn-secondary">Back to Home</a>
+                        </div>
+                    </div>
+                {% else %}
+                <div class="eyebrow">{{ college_name }} · Student Registration</div>
+                <h1>Student Join</h1>
+                <p>Complete your profile and verify your email to apply for admission into <strong>{{ classroom_name }}</strong>.</p>
 
                 <div class="info-pills">
-                    <span class="info-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-right:4px;"><path d="M3 21h18M3 7v14M21 7v14M6 7V3h12v4M9 11h2M9 15h2M13 11h2M13 15h2"/></svg>College ID: {{ college_id }}</span>
-                    <span class="info-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-right:4px;"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>Classroom: {{ classroom_id }}</span>
+                    <span class="info-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M3 7v14M21 7v14M6 7V3h12v4M9 11h2M9 15h2M13 11h2M13 15h2"/></svg>College ID: {{ college_id }}</span>
+                    <span class="info-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>Class ID: {{ classroom_id }} · {{ classroom_name }}</span>
                 </div>
 
                 {% if error %}
-                    <div class="message error">{{ error }}</div>
+                    <div class="message error" role="alert">{{ error }}</div>
                 {% endif %}
-
                 {% if success %}
-                    <div class="message success">{{ success }}</div>
+                    <div class="message success" role="status">{{ success }}</div>
                 {% endif %}
+                <div id="otpAlertBox" class="message" style="display:none;"></div>
 
-                <form action="/student/invite/{{ college_id }}/{{ classroom_id }}" method="post" enctype="multipart/form-data">
-                    <div class="form-group">
-                        <label for="student_name">Full Name</label>
-                        <input type="text" id="student_name" name="student_name" placeholder="John Smith" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="prn">PRN / Roll No</label>
-                        <input type="text" id="prn" name="prn" placeholder="e.g. 202610928" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="email">Student Email</label>
-                        <input type="email" id="email" name="email" placeholder="student@college.edu" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="password">Password</label>
-                        <input type="password" id="password" name="password" placeholder="Create password" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="image">Student Photo (for AI verification)</label>
-                        <input type="file" id="image" name="image" accept=".png,.jpg,.jpeg" required>
-                    </div>
-
+                {% if invite_invalid %}
                     <div class="btn-row">
-                        <button type="submit" class="btn btn-primary">Join Classroom</button>
-                        <a href="/" class="btn btn-secondary">Back</a>
+                        <a href="/" class="btn btn-secondary">Back to Home</a>
                     </div>
-                </form>
+                {% elif otp_step %}
+                    <div class="summary-box">
+                        <div><strong>Student Name:</strong> {{ submitted_name }}</div>
+                        <div><strong>PRN / Roll No:</strong> {{ submitted_prn }}</div>
+                        <div><strong>Student Email:</strong> {{ masked_email }}</div>
+                        <div><strong>Next Step:</strong> Enter the 4-digit OTP sent to your email (expires in 5 minutes).</div>
+                    </div>
+
+                    <form action="/student/invite/{{ college_id }}/{{ classroom_id }}/verify" method="post" id="studentOtpForm">
+                        <input type="hidden" name="pending_id" id="pendingIdInput" value="{{ pending_id }}">
+                        <input type="hidden" name="challenge_id" id="challengeIdInput" value="{{ challenge_id }}">
+                        <div class="form-group">
+                            <label for="otp_code">4-Digit Verification OTP</label>
+                            <input type="text" id="otp_code" name="otp_code" class="otp-input" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••" autocomplete="one-time-code" required autofocus>
+                        </div>
+                        <div class="btn-row">
+                            <button type="submit" class="btn btn-primary" id="verifyBtn">Verify Email &amp; Submit for Approval</button>
+                        </div>
+                    </form>
+
+                    <div class="resend-row">
+                        <span id="resendTimerText"></span>
+                        <button type="button" class="resend-btn" id="resendBtn">Resend OTP</button>
+                    </div>
+                {% else %}
+                    <form action="/student/invite/{{ college_id }}/{{ classroom_id }}" method="post" enctype="multipart/form-data" id="studentSignupForm">
+                        <input type="hidden" name="invite_token" value="{{ invite_token or '' }}">
+                        <div class="form-grid-two">
+                            <div class="form-group">
+                                <label for="student_name">Full Name</label>
+                                <input type="text" id="student_name" name="student_name" value="{{ prefill_name or '' }}" placeholder="John Smith" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="prn">PRN / Roll No</label>
+                                <input type="text" id="prn" name="prn" value="{{ prefill_prn or '' }}" placeholder="e.g. 202610928" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Student Email</label>
+                            <input type="email" id="email" name="email" value="{{ locked_email or prefill_email or '' }}" placeholder="student@college.edu" {% if locked_email %}readonly{% endif %} required>
+                            {% if locked_email %}<span class="locked-hint">Email is bound to this invitation and cannot be changed.</span>{% endif %}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password">Create Password (min 6 characters)</label>
+                            <input type="password" id="password" name="password" minlength="6" placeholder="Create a strong password" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="image">Student Photo (for teacher review &amp; AI attendance)</label>
+                            <input type="file" id="image" name="image" accept=".png,.jpg,.jpeg" required>
+                        </div>
+
+                        <div class="btn-row">
+                            <button type="submit" class="btn btn-primary" id="signupSubmitBtn">Send Verification OTP &amp; Continue</button>
+                            <a href="/" class="btn btn-secondary">Back</a>
+                        </div>
+                    </form>
+                {% endif %}
+                {% endif %}
             </div>
 
-            <div class="qr-section">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=CampusOS-Classroom-{{ classroom_id }}" alt="Classroom Join QR Code">
-                <span>Scan with phone to join classroom</span>
-            </div>
+            {% if not awaiting_approval %}
+            <aside class="qr-section" aria-label="Quick Join QR Code">
+                <h2>Quick Join</h2>
+                <p class="qr-desc">Scan this QR code with your phone camera to open this exact classroom invitation page.</p>
+                <div class="qr-frame">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data={{ invite_url | urlencode }}" alt="Classroom Join QR Code">
+                </div>
+                <span class="qr-caption">College ID {{ college_id }} · Class ID {{ classroom_id }}</span>
+            </aside>
+            {% endif %}
         </div>
     </div>
 
     <footer class="campusos-footer">
         <div class="campusos-footer-inner">
             <span class="campusos-footer-brand">CampusOS</span>
-            <span>© 2026 CampusOS</span>
+            <span>© 2026 CampusOS · Secure Student Admissions</span>
         </div>
     </footer>
 
     <script>
-        (function initBidirectionalScroll() {
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            const elements = document.querySelectorAll('.card-container');
-            elements.forEach(el => el.classList.add('scroll-reveal', 'below'));
-            
-            function updateReveals() {
-                const vh = window.innerHeight;
-                elements.forEach(el => {
-                    const rect = el.getBoundingClientRect();
-                    if (rect.bottom < 0) {
-                        el.classList.remove('below');
-                        el.classList.add('above');
-                    } else if (rect.top > vh) {
-                        el.classList.add('below');
-                        el.classList.remove('above');
-                    } else {
-                        el.classList.remove('below', 'above');
-                    }
+        (function () {
+            const signupForm = document.getElementById("studentSignupForm");
+            const signupBtn = document.getElementById("studentSignupBtn");
+            if (signupForm && signupBtn) {
+                signupForm.addEventListener("submit", function () {
+                    signupBtn.disabled = true;
+                    signupBtn.textContent = "Sending Verification OTP...";
                 });
             }
 
-            window.addEventListener('scroll', () => requestAnimationFrame(updateReveals), { passive: true });
-            updateReveals();
+            const otpForm = document.getElementById("studentOtpForm");
+            const otpInput = document.getElementById("otp_code");
+            const verifyBtn = document.getElementById("verifyBtn");
+            const resendBtn = document.getElementById("resendBtn");
+            const timerText = document.getElementById("resendTimerText");
+            const alertBox = document.getElementById("otpAlertBox");
+            const pendingInput = document.getElementById("pendingIdInput");
+            const challengeInput = document.getElementById("challengeIdInput");
+
+            if (!otpForm) return;
+
+            let remaining = {{ cooldown_remaining | default(45) | int }};
+            let timerId = null;
+
+            function showAlert(msg, isSuccess) {
+                alertBox.style.display = "block";
+                alertBox.className = "message " + (isSuccess ? "success" : "error");
+                alertBox.textContent = msg;
+            }
+
+            function tick() {
+                if (remaining > 0) {
+                    resendBtn.disabled = true;
+                    resendBtn.textContent = "Resend OTP (" + remaining + "s)";
+                    timerText.textContent = "Resend available in " + remaining + "s";
+                    remaining -= 1;
+                } else {
+                    resendBtn.disabled = false;
+                    resendBtn.textContent = "Resend OTP";
+                    timerText.textContent = "Didn't receive the code?";
+                    if (timerId) { clearInterval(timerId); timerId = null; }
+                }
+            }
+
+            function startTimer(sec) {
+                if (timerId) clearInterval(timerId);
+                remaining = Math.max(0, parseInt(sec, 10) || 0);
+                tick();
+                if (remaining > 0) timerId = setInterval(tick, 1000);
+            }
+
+            otpInput.addEventListener("input", function () {
+                this.value = this.value.replace(/\D/g, "").slice(0, 4);
+            });
+
+            otpForm.addEventListener("submit", function (e) {
+                if (!/^\d{4}$/.test(otpInput.value.trim())) {
+                    e.preventDefault();
+                    showAlert("Please enter a valid 4-digit numeric OTP.", false);
+                    otpInput.focus();
+                    return;
+                }
+                verifyBtn.disabled = true;
+                verifyBtn.textContent = "Verifying...";
+            });
+
+            resendBtn.addEventListener("click", async function () {
+                resendBtn.disabled = true;
+                resendBtn.textContent = "Sending...";
+                const fd = new FormData();
+                fd.append("pending_id", pendingInput.value);
+                try {
+                    const res = await fetch("/student/invite/{{ college_id }}/{{ classroom_id }}/resend-otp", { method: "POST", body: fd });
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        if (data.challenge_id) challengeInput.value = data.challenge_id;
+                        showAlert(data.message || "A new 4-digit OTP was sent.", true);
+                        startTimer(data.cooldown_seconds || 45);
+                    } else {
+                        showAlert(data.detail || "Unable to resend OTP.", false);
+                        if (data.retry_after) startTimer(data.retry_after);
+                        else { resendBtn.disabled = false; resendBtn.textContent = "Resend OTP"; }
+                    }
+                } catch (err) {
+                    showAlert("Network error while resending OTP.", false);
+                    resendBtn.disabled = false;
+                    resendBtn.textContent = "Resend OTP";
+                }
+            });
+
+            startTimer(remaining);
         })();
     </script>
 </body>
