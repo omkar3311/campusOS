@@ -22,6 +22,7 @@ import types
 import asyncio
 import importlib.util
 from collections import defaultdict, deque
+from typing import Optional
 from urllib.parse import quote
 from pathlib import Path
 from dotenv import load_dotenv
@@ -42,20 +43,33 @@ for agent_name in ["attendance_agent", "resume_agent", "study_agent", "helpdesk_
 from auth import (
     create_access_token,
     decode_access_token,
+    create_pending_auth_token,
+    decode_pending_auth_token,
     get_current_user_from_request,
     set_auth_cookie,
     clear_auth_cookie,
+    set_pending_auth_cookie,
+    clear_pending_auth_cookie,
+    PENDING_AUTH_COOKIE_NAME,
+    has_role_permission,
     require_auth,
     require_role,
+    require_api_role,
     ROLE_LEVELS
 )
 
 from utils import (
     router,
+    encrypt_password,
     get_classrooms_by_college,
     get_classroom_by_id,
     get_students_from_classroom_table,
     add_student_to_classroom_web,
+    student_exists_in_classroom,
+    teacher_exists_by_email,
+    get_student_by_prn_for_teacher,
+    update_student_self_profile,
+    finalize_student_invitation,
     student_login,
     teacher_login,
     hod_login,
@@ -81,6 +95,50 @@ from utils import (
     search, 
     reset_session
     
+)
+
+from services.email_service import (
+    EmailDeliveryError,
+    build_invitation_email_content,
+    send_email_async,
+    send_otp_email_async,
+    send_otp_email_sync,
+    send_status_notification_sync,
+)
+from services.otp_service import (
+    OTP_PURPOSE_HOD_LOGIN,
+    OTP_PURPOSE_STUDENT_INVITE,
+    OTP_PURPOSE_STUDENT_PASSWORD_RESET,
+    OTP_PURPOSE_STUDENT_SELF_PASSWORD,
+    OTP_PURPOSE_TEACHER_INVITE,
+    OtpAttemptsExceededError,
+    OtpCooldownError,
+    OtpValidationError,
+    consume_verified_authorization_token,
+    create_otp_challenge,
+    get_challenge_cooldown_remaining,
+    get_challenge_record,
+    mask_email,
+    normalize_email,
+    verify_otp_challenge,
+)
+from services.approval_service import (
+    APPROVAL_STATUS_APPROVED,
+    APPROVAL_STATUS_PENDING,
+    APPROVAL_STATUS_REJECTED,
+    ApprovalConflictError,
+    ApprovalNotFoundError,
+    get_approval_repository,
+)
+from services.invitation_service import (
+    attach_otp_to_pending,
+    create_directed_invitation,
+    delete_pending_onboarding,
+    get_pending_onboarding,
+    get_valid_directed_invitation,
+    mark_pending_completed,
+    read_pending_staged_bytes,
+    stage_pending_onboarding,
 )
 
 app = FastAPI(title="CampusOS Platform", description="Unified Campus Operating System with AI Agents")
@@ -282,7 +340,21 @@ async def rate_limit_middleware(request: Request, call_next):
         return await call_next(request)
 
     path = request.url.path
-    if path == "/auth" or path.startswith("/teacher/invite/") or path.startswith("/student/invite/"):
+    if (
+        path == "/auth"
+        or path.startswith("/auth/hod/")
+        or path.startswith("/teacher/invite/")
+        or path.startswith("/student/invite/")
+        or "/password-otp/" in path
+        or path == "/api/student/password-change"
+        or "/pending-students/" in path
+        or "/pending-teachers/" in path
+        or path.endswith("/reset-password")
+        or path.endswith("/add-student")
+        or path.endswith("/add-student/verify")
+        or path.endswith("/add-student/resend-otp")
+        or path == "/api/staff/invite"
+    ):
         bucket_name = "auth"
         limit = _RATE_LIMIT_AUTH_PER_MIN
     elif (
@@ -432,6 +504,7 @@ def landing(request: Request):
 def logout(request: Request, response: Response):
     res = RedirectResponse(url="/", status_code=303)
     clear_auth_cookie(res)
+    clear_pending_auth_cookie(res)
     return res
 
 
@@ -553,17 +626,56 @@ def auth_action(
                 }
             )
 
-        token = create_access_token({
-            "sub": hod_login_email.strip(),
-            "name": hod_login_name.strip(),
-            "email": hod_login_email.strip(),
-            "role": "hod",
-            "college_id": int(result["id"]),
-            "college_name": result["college_name"]
-        })
+        hod_email = normalize_email(result.get("creator_email") or hod_login_email)
+        college_id = int(result["id"])
+        college_name_db = result["college_name"]
+        subject_key = f"hod_login:{college_id}:{hod_email}"
 
-        resp = RedirectResponse(url="/dashboard", status_code=303)
-        set_auth_cookie(resp, token)
+        try:
+            challenge = create_otp_challenge(
+                purpose=OTP_PURPOSE_HOD_LOGIN,
+                target_email=hod_email,
+                subject_key=subject_key,
+                user_id=str(college_id),
+                metadata={"college_id": college_id, "college_name": college_name_db},
+                force_check_cooldown=False,
+                send_email_fn=lambda code: send_otp_email_sync(
+                    to_email=hod_email,
+                    otp_code=code,
+                    purpose_title="HOD / Principal Login Verification",
+                    purpose_description="A sign-in attempt was made for your CampusOS HOD account. Enter this 4-digit code to complete your login.",
+                    recipient_name=hod_login_name.strip() or result.get("creator"),
+                    context_label=f"{college_name_db} ({mask_email(hod_email)})",
+                ),
+            )
+        except (EmailDeliveryError, OtpValidationError) as exc:
+            return templates.TemplateResponse(
+                "login.html",
+                {
+                    "request": request,
+                    "error": f"Could not send login verification OTP: {exc}",
+                    "success": None,
+                    "open_panel": True,
+                    "active_role": "hod",
+                    "active_mode": "login",
+                },
+                status_code=502,
+            )
+
+        pending_token = create_pending_auth_token(
+            {
+                "challenge_id": challenge.challenge_id,
+                "college_id": college_id,
+                "college_name": college_name_db,
+                "name": hod_login_name.strip() or result.get("creator") or "HOD",
+                "email": hod_email,
+                "role": "hod",
+            },
+            ttl_seconds=challenge.expiry_seconds,
+        )
+        resp = RedirectResponse(url="/auth/hod/verify", status_code=303)
+        clear_auth_cookie(resp)
+        set_pending_auth_cookie(resp, pending_token, max_age=challenge.expiry_seconds)
         return resp
 
     if role == "hod" and mode == "signup":
@@ -610,21 +722,231 @@ def auth_action(
             "active_mode": "login",
         }
     )
+@app.get("/auth/hod/verify")
+def hod_otp_verify_page(request: Request):
+    pending_raw = request.cookies.get(PENDING_AUTH_COOKIE_NAME)
+    pending = decode_pending_auth_token(pending_raw) if pending_raw else None
+    if not pending:
+        return RedirectResponse(url="/login", status_code=303)
+
+    cooldown_remaining = get_challenge_cooldown_remaining(pending.get("challenge_id", ""))
+    return templates.TemplateResponse(
+        "hod_otp_verify.html",
+        {
+            "request": request,
+            "college_name": pending.get("college_name") or "Campus",
+            "hod_name": pending.get("name") or "HOD",
+            "masked_email": mask_email(pending.get("email", "")),
+            "cooldown_remaining": cooldown_remaining,
+            "error": None,
+            "success": None,
+        },
+    )
+
+
+@app.post("/auth/hod/verify")
+def hod_otp_verify_submit(request: Request, otp_code: str = Form(...)):
+    pending_raw = request.cookies.get(PENDING_AUTH_COOKIE_NAME)
+    pending = decode_pending_auth_token(pending_raw) if pending_raw else None
+    if not pending:
+        return RedirectResponse(url="/login", status_code=303)
+
+    college_id = int(pending["college_id"])
+    hod_email = normalize_email(pending["email"])
+    subject_key = f"hod_login:{college_id}:{hod_email}"
+    challenge_id = pending.get("challenge_id", "")
+
+    try:
+        verify_otp_challenge(
+            challenge_id=challenge_id,
+            purpose=OTP_PURPOSE_HOD_LOGIN,
+            subject_key=subject_key,
+            target_email=hod_email,
+            otp_code=otp_code,
+        )
+    except (OtpValidationError, OtpAttemptsExceededError) as exc:
+        cooldown_remaining = get_challenge_cooldown_remaining(challenge_id)
+        return templates.TemplateResponse(
+            "hod_otp_verify.html",
+            {
+                "request": request,
+                "college_name": pending.get("college_name") or "Campus",
+                "hod_name": pending.get("name") or "HOD",
+                "masked_email": mask_email(hod_email),
+                "cooldown_remaining": cooldown_remaining,
+                "error": str(exc),
+                "success": None,
+            },
+            status_code=400,
+        )
+
+    token = create_access_token({
+        "sub": hod_email,
+        "name": pending.get("name") or "HOD",
+        "email": hod_email,
+        "role": "hod",
+        "college_id": college_id,
+        "college_name": pending.get("college_name") or "Campus",
+    })
+
+    resp = RedirectResponse(url="/dashboard", status_code=303)
+    clear_pending_auth_cookie(resp)
+    set_auth_cookie(resp, token)
+    return resp
+
+
+@app.post("/auth/hod/resend-otp")
+async def hod_otp_resend(request: Request):
+    pending_raw = request.cookies.get(PENDING_AUTH_COOKIE_NAME)
+    pending = decode_pending_auth_token(pending_raw) if pending_raw else None
+    if not pending:
+        raise HTTPException(status_code=401, detail="Pending HOD login session expired. Please sign in again.")
+
+    college_id = int(pending["college_id"])
+    hod_email = normalize_email(pending["email"])
+    college_name = pending.get("college_name") or "Campus"
+    subject_key = f"hod_login:{college_id}:{hod_email}"
+
+    try:
+        challenge = create_otp_challenge(
+            purpose=OTP_PURPOSE_HOD_LOGIN,
+            target_email=hod_email,
+            subject_key=subject_key,
+            user_id=str(college_id),
+            metadata={"college_id": college_id, "college_name": college_name},
+            force_check_cooldown=True,
+            send_email_fn=lambda code: send_otp_email_sync(
+                to_email=hod_email,
+                otp_code=code,
+                purpose_title="HOD / Principal Login Verification",
+                purpose_description="Use this new 4-digit code to complete your CampusOS HOD sign-in.",
+                recipient_name=pending.get("name"),
+                context_label=f"{college_name} ({mask_email(hod_email)})",
+            ),
+        )
+    except OtpCooldownError as exc:
+        return JSONResponse(
+            status_code=429,
+            content={"success": False, "detail": str(exc), "retry_after": exc.retry_after},
+        )
+    except (EmailDeliveryError, OtpValidationError) as exc:
+        return JSONResponse(status_code=502, content={"success": False, "detail": str(exc)})
+
+    new_pending_token = create_pending_auth_token(
+        {
+            "challenge_id": challenge.challenge_id,
+            "college_id": college_id,
+            "college_name": college_name,
+            "name": pending.get("name") or "HOD",
+            "email": hod_email,
+            "role": "hod",
+        },
+        ttl_seconds=challenge.expiry_seconds,
+    )
+    resp = JSONResponse(
+        content={
+            "success": True,
+            "message": f"A new 4-digit OTP has been sent to {challenge.masked_email}.",
+            "cooldown_seconds": challenge.cooldown_seconds,
+            "masked_email": challenge.masked_email,
+        }
+    )
+    set_pending_auth_cookie(resp, new_pending_token, max_age=challenge.expiry_seconds)
+    return resp
+
+
+@app.post("/api/staff/invite")
+async def api_create_teacher_invite(
+    request: Request,
+    teacher_email: str = Form(...),
+    teacher_name: str = Form(""),
+    send_email: bool = Form(True),
+):
+    user = require_api_role("hod")(request)
+    college_id = int(user["college_id"])
+    email_norm = normalize_email(teacher_email)
+    if not email_norm or "@" not in email_norm:
+        raise HTTPException(status_code=400, detail="Valid teacher email is required.")
+    if teacher_exists_by_email(email_norm):
+        raise HTTPException(status_code=400, detail="A faculty account with this email already exists.")
+    if get_approval_repository().has_pending_teacher(email_norm):
+        raise HTTPException(status_code=400, detail="A faculty registration with this email is already awaiting HOD approval.")
+
+    college = get_college_by_id(college_id) or {}
+    college_name = college.get("college_name") or "Campus"
+    _, plain_token = create_directed_invitation(
+        invite_type="teacher",
+        college_id=college_id,
+        invited_email=email_norm,
+        invited_name=teacher_name.strip() or None,
+    )
+    invite_url = f"{_public_base_url(request)}/teacher/invite/{college_id}?invite={quote(plain_token)}"
+
+    emailed = False
+    if send_email:
+        subject, text_body, html_body = build_invitation_email_content(
+            invite_url=invite_url,
+            role_label="Faculty Member",
+            college_name=college_name,
+            recipient_name=teacher_name.strip() or None,
+        )
+        try:
+            await send_email_async(to_email=email_norm, subject=subject, text_body=text_body, html_body=html_body)
+            emailed = True
+        except EmailDeliveryError as exc:
+            raise HTTPException(status_code=502, detail=f"Failed to send invitation email: {exc}")
+
+    return {
+        "success": True,
+        "invite_url": invite_url,
+        "invited_email": email_norm,
+        "emailed": emailed,
+        "message": (
+            f"Invitation emailed to {email_norm}."
+            if emailed
+            else "Directed teacher invitation link generated."
+        ),
+    }
+
+
 @app.get("/teacher/invite/{college_id}")
-def teacher_invite_page(request: Request, college_id: int):
+def teacher_invite_page(request: Request, college_id: int, invite: str = ""):
     college = get_college_by_id(int(college_id))
     invite_url = str(request.url)
+    college_name = college["college_name"] if college else "Campus"
+
+    locked_email = ""
+    prefill_name = ""
+    invite_token = (invite or "").strip()
+    error_msg = None
+    invite_invalid = False
+
+    if invite_token:
+        directed = get_valid_directed_invitation(invite_token, invite_type="teacher", college_id=int(college_id))
+        if not directed:
+            invite_invalid = True
+            error_msg = "This teacher invitation link is invalid, expired, or has already been used."
+        else:
+            locked_email = directed.get("invited_email") or ""
+            prefill_name = directed.get("invited_name") or ""
+
     return templates.TemplateResponse(
         "teacher_invite_login.html",
         {
             "request": request,
             "college_id": college_id,
-            "college_name": college["college_name"] if college else "Campus",
+            "college_name": college_name,
             "invite_url": invite_url,
-            "error": None,
+            "invite_token": invite_token,
+            "locked_email": locked_email,
+            "prefill_name": prefill_name,
+            "invite_invalid": invite_invalid,
+            "otp_step": False,
+            "error": error_msg,
             "success": None,
         }
     )
+
 
 @app.post("/teacher/invite/{college_id}")
 async def teacher_invite_signup(
@@ -633,20 +955,15 @@ async def teacher_invite_signup(
     teacher_name: str = Form(...),
     teacher_email: str = Form(...),
     teacher_password: str = Form(...),
+    invite_token: str = Form(""),
     teacher_image: UploadFile = File(None),
 ):
-    result = add_teacher_by_invite(
-        college_id=college_id,
-        teacher_name=teacher_name.strip(),
-        email=teacher_email.strip(),
-        password=teacher_password.strip(),
-    )
-
     college = get_college_by_id(int(college_id))
     college_name = college["college_name"] if college else "Campus"
     invite_url = str(request.url)
+    token_clean = (invite_token or "").strip()
 
-    if not result:
+    def _render_form_error(msg: str, status_code: int = 400, locked: str = ""):
         return templates.TemplateResponse(
             "teacher_invite_login.html",
             {
@@ -654,61 +971,334 @@ async def teacher_invite_signup(
                 "college_id": college_id,
                 "college_name": college_name,
                 "invite_url": invite_url,
-                "error": "Teacher signup failed. Email may already exist or college is invalid.",
+                "invite_token": token_clean,
+                "locked_email": locked,
+                "prefill_name": teacher_name.strip(),
+                "invite_invalid": False,
+                "otp_step": False,
+                "error": msg,
                 "success": None,
             },
-            status_code=400
+            status_code=status_code,
         )
-
-    # Handle teacher photo upload (optional)
-    teacher_id = result.get("id")
-    if teacher_image and teacher_image.filename and teacher_id:
-        try:
-            from utils import upload_student_image_bytes, supabase as _supabase
-            file_bytes = await teacher_image.read()
-            if file_bytes:
-                img_url, _ = upload_student_image_bytes(
-                    folder_name="teachers",
-                    student_prn=f"teacher_{teacher_id}",
-                    file_name=teacher_image.filename,
-                    file_bytes=file_bytes
-                )
-                if img_url:
-                    _supabase.table("teachers").update({"img_url": img_url}).eq("id", teacher_id).execute()
-        except Exception as e:
-            print("Teacher image upload error (non-fatal):", e)
 
     if not college:
+        return _render_form_error("College not found.", status_code=404)
+
+    directed = None
+    locked_email = ""
+    if token_clean:
+        directed = get_valid_directed_invitation(token_clean, invite_type="teacher", college_id=int(college_id))
+        if not directed:
+            return _render_form_error("This teacher invitation link is invalid, expired, or has already been used.", status_code=400)
+        locked_email = normalize_email(directed["invited_email"])
+        if normalize_email(teacher_email) != locked_email:
+            return _render_form_error(
+                "You cannot substitute a different email address for this invitation.",
+                status_code=403,
+                locked=locked_email,
+            )
+
+    canonical_email = locked_email or normalize_email(teacher_email)
+    name_clean = teacher_name.strip()
+    pw_clean = teacher_password.strip()
+
+    if not name_clean or not canonical_email or "@" not in canonical_email:
+        return _render_form_error("Valid name and faculty email are required.", locked=locked_email)
+    if len(pw_clean) < 6:
+        return _render_form_error("Password must be at least 6 characters long.", locked=locked_email)
+    if teacher_exists_by_email(canonical_email):
+        return _render_form_error("A faculty account with this email already exists.", locked=locked_email)
+    if get_approval_repository().has_pending_teacher(canonical_email):
+        return _render_form_error("A faculty registration with this email is already awaiting HOD approval.", locked=locked_email)
+
+    img_bytes = None
+    img_filename = None
+    if teacher_image and teacher_image.filename:
+        img_bytes = await teacher_image.read()
+        img_filename = teacher_image.filename
+
+    password_hash = encrypt_password(pw_clean).decode("utf-8")
+    pending_id = stage_pending_onboarding(
+        invite_type="teacher",
+        college_id=int(college_id),
+        invited_email=canonical_email,
+        invited_name=name_clean,
+        payload={
+            "teacher_name": name_clean,
+            "email": canonical_email,
+            "password_hash": password_hash,
+        },
+        staged_filename=img_filename,
+        staged_bytes=img_bytes if img_bytes else None,
+        directed_invite_id=directed["id"] if directed else None,
+    )
+
+    subject_key = f"teacher_invite:{int(college_id)}:{pending_id}"
+    try:
+        challenge = create_otp_challenge(
+            purpose=OTP_PURPOSE_TEACHER_INVITE,
+            target_email=canonical_email,
+            subject_key=subject_key,
+            user_id=pending_id,
+            metadata={"college_id": int(college_id), "pending_id": pending_id},
+            force_check_cooldown=False,
+            send_email_fn=lambda code: send_otp_email_sync(
+                to_email=canonical_email,
+                otp_code=code,
+                purpose_title="Faculty Invitation Email Verification",
+                purpose_description=f"Verify your email address to activate your faculty account at {college_name} on CampusOS.",
+                recipient_name=name_clean,
+                context_label=f"{college_name} · Faculty Onboarding",
+            ),
+        )
+    except (EmailDeliveryError, OtpValidationError) as exc:
+        delete_pending_onboarding(pending_id)
+        return _render_form_error(f"Could not send verification OTP: {exc}", status_code=502, locked=locked_email)
+
+    attach_otp_to_pending(pending_id, challenge.challenge_id)
+
+    return templates.TemplateResponse(
+        "teacher_invite_login.html",
+        {
+            "request": request,
+            "college_id": college_id,
+            "college_name": college_name,
+            "invite_url": invite_url,
+            "invite_token": token_clean,
+            "locked_email": locked_email,
+            "prefill_name": name_clean,
+            "invite_invalid": False,
+            "otp_step": True,
+            "pending_id": pending_id,
+            "challenge_id": challenge.challenge_id,
+            "masked_email": challenge.masked_email,
+            "cooldown_remaining": challenge.cooldown_seconds,
+            "submitted_name": name_clean,
+            "submitted_email": canonical_email,
+            "error": None,
+            "success": f"We sent a 4-digit verification code to {challenge.masked_email}.",
+        },
+    )
+
+
+@app.post("/teacher/invite/{college_id}/verify")
+async def teacher_invite_verify(
+    request: Request,
+    college_id: int,
+    pending_id: str = Form(...),
+    challenge_id: str = Form(...),
+    otp_code: str = Form(...),
+):
+    college = get_college_by_id(int(college_id))
+    college_name = college["college_name"] if college else "Campus"
+    pending = get_pending_onboarding(pending_id, invite_type="teacher")
+    if not pending or int(pending["college_id"]) != int(college_id):
         return templates.TemplateResponse(
             "teacher_invite_login.html",
             {
                 "request": request,
                 "college_id": college_id,
                 "college_name": college_name,
-                "invite_url": invite_url,
-                "error": "College not found.",
+                "invite_url": str(request.base_url).rstrip("/") + f"/teacher/invite/{college_id}",
+                "otp_step": False,
+                "error": "Your verification session expired or was already completed. Please register again.",
                 "success": None,
             },
-            status_code=404
+            status_code=400,
         )
 
-    token = create_access_token({
-        "sub": teacher_email.strip(),
-        "name": teacher_name.strip(),
-        "email": teacher_email.strip(),
-        "role": "teacher",
-        "college_id": int(college_id)
-    })
+    payload = pending["payload"]
+    canonical_email = normalize_email(pending["invited_email"])
+    subject_key = f"teacher_invite:{int(college_id)}:{pending['id']}"
 
-    resp = RedirectResponse(url="/dashboard", status_code=303)
-    set_auth_cookie(resp, token)
-    return resp
+    try:
+        verify_otp_challenge(
+            challenge_id=challenge_id,
+            purpose=OTP_PURPOSE_TEACHER_INVITE,
+            subject_key=subject_key,
+            target_email=canonical_email,
+            otp_code=otp_code,
+        )
+    except (OtpValidationError, OtpAttemptsExceededError) as exc:
+        active_challenge_id = pending.get("otp_id") or challenge_id
+        return templates.TemplateResponse(
+            "teacher_invite_login.html",
+            {
+                "request": request,
+                "college_id": college_id,
+                "college_name": college_name,
+                "invite_url": str(request.base_url).rstrip("/") + f"/teacher/invite/{college_id}",
+                "otp_step": True,
+                "pending_id": pending["id"],
+                "challenge_id": active_challenge_id,
+                "masked_email": mask_email(canonical_email),
+                "cooldown_remaining": get_challenge_cooldown_remaining(active_challenge_id),
+                "submitted_name": payload.get("teacher_name", ""),
+                "submitted_email": canonical_email,
+                "error": str(exc),
+                "success": None,
+            },
+            status_code=400,
+        )
+
+    directed_id = payload.get("directed_invite_id")
+    approval_repo = get_approval_repository()
+    if teacher_exists_by_email(canonical_email) or approval_repo.has_pending_teacher(canonical_email):
+        mark_pending_completed(pending["id"], directed_invite_id=directed_id)
+        return templates.TemplateResponse(
+            "teacher_invite_login.html",
+            {
+                "request": request,
+                "college_id": college_id,
+                "college_name": college_name,
+                "invite_url": str(request.base_url).rstrip("/") + f"/teacher/invite/{college_id}",
+                "otp_step": False,
+                "awaiting_approval": False,
+                "error": "A faculty account or pending registration with this email already exists.",
+                "success": None,
+            },
+            status_code=400,
+        )
+
+    staged_bytes = read_pending_staged_bytes(pending)
+    staged_filename = Path(pending["staged_file_path"]).name if pending.get("staged_file_path") else None
+    try:
+        pending_teacher = approval_repo.create_pending_teacher(
+            college_id=int(college_id),
+            teacher_name=payload["teacher_name"],
+            email=canonical_email,
+            password_hash=payload["password_hash"],
+            image_filename=staged_filename,
+            image_bytes=staged_bytes,
+        )
+    except ApprovalConflictError as exc:
+        return templates.TemplateResponse(
+            "teacher_invite_login.html",
+            {
+                "request": request,
+                "college_id": college_id,
+                "college_name": college_name,
+                "invite_url": str(request.base_url).rstrip("/") + f"/teacher/invite/{college_id}",
+                "otp_step": False,
+                "awaiting_approval": False,
+                "error": str(exc),
+                "success": None,
+            },
+            status_code=409,
+        )
+
+    mark_pending_completed(pending["id"], directed_invite_id=directed_id)
+
+    try:
+        send_status_notification_sync(
+            to_email=canonical_email,
+            subject="CampusOS — Faculty Registration Received (Pending HOD Approval)",
+            heading="Email Verified — Awaiting HOD Approval",
+            badge_label="Pending HOD Review",
+            recipient_name=payload["teacher_name"],
+            body_paragraphs=[
+                f"Your email has been verified and your faculty registration for {college_name} has been submitted.",
+                "Your HOD / Principal must approve your registration before your CampusOS faculty dashboard access is activated. You will receive an email once your request is reviewed.",
+            ],
+            details=[
+                ("College", college_name),
+                ("College ID", str(college_id)),
+                ("Email", canonical_email),
+            ],
+        )
+    except EmailDeliveryError as exc:
+        approval_repo.update_pending_teacher(
+            pending_teacher["id"],
+            {"notification_status": "failed", "notification_error": str(exc)},
+        )
+
+    return templates.TemplateResponse(
+        "teacher_invite_login.html",
+        {
+            "request": request,
+            "college_id": college_id,
+            "college_name": college_name,
+            "invite_url": str(request.base_url).rstrip("/") + f"/teacher/invite/{college_id}",
+            "otp_step": False,
+            "awaiting_approval": True,
+            "submitted_name": payload["teacher_name"],
+            "submitted_email": canonical_email,
+            "error": None,
+            "success": "Email verified — Awaiting HOD / Principal approval.",
+        },
+    )
+
+
+@app.post("/teacher/invite/{college_id}/resend-otp")
+async def teacher_invite_resend_otp(request: Request, college_id: int, pending_id: str = Form(...)):
+    pending = get_pending_onboarding(pending_id, invite_type="teacher")
+    if not pending or int(pending["college_id"]) != int(college_id):
+        raise HTTPException(status_code=404, detail="Pending invitation session expired. Please restart registration.")
+
+    college = get_college_by_id(int(college_id))
+    college_name = college["college_name"] if college else "Campus"
+    canonical_email = normalize_email(pending["invited_email"])
+    subject_key = f"teacher_invite:{int(college_id)}:{pending['id']}"
+
+    try:
+        challenge = create_otp_challenge(
+            purpose=OTP_PURPOSE_TEACHER_INVITE,
+            target_email=canonical_email,
+            subject_key=subject_key,
+            user_id=pending["id"],
+            metadata={"college_id": int(college_id), "pending_id": pending["id"]},
+            force_check_cooldown=True,
+            send_email_fn=lambda code: send_otp_email_sync(
+                to_email=canonical_email,
+                otp_code=code,
+                purpose_title="Faculty Invitation Email Verification",
+                purpose_description=f"Use this new 4-digit code to verify your email for {college_name}.",
+                recipient_name=pending.get("invited_name"),
+                context_label=f"{college_name} · Faculty Onboarding",
+            ),
+        )
+    except OtpCooldownError as exc:
+        return JSONResponse(status_code=429, content={"success": False, "detail": str(exc), "retry_after": exc.retry_after})
+    except (EmailDeliveryError, OtpValidationError) as exc:
+        return JSONResponse(status_code=502, content={"success": False, "detail": str(exc)})
+
+    attach_otp_to_pending(pending["id"], challenge.challenge_id)
+    return {
+        "success": True,
+        "challenge_id": challenge.challenge_id,
+        "cooldown_seconds": challenge.cooldown_seconds,
+        "masked_email": challenge.masked_email,
+        "message": f"A new 4-digit OTP was sent to {challenge.masked_email}.",
+    }
+
 
 @app.get("/student/invite/{college_id}/{classroom_id}")
-def student_invite_page(request: Request, college_id: int, classroom_id: int):
+def student_invite_page(request: Request, college_id: int, classroom_id: int, invite: str = ""):
     classroom = get_classroom_by_id(classroom_id)
     college = get_college_by_id(college_id)
     invite_url = str(request.url)
+
+    invite_token = (invite or "").strip()
+    locked_email = ""
+    prefill_name = ""
+    invite_invalid = False
+    error_msg = None
+
+    if invite_token:
+        directed = get_valid_directed_invitation(
+            invite_token,
+            invite_type="student",
+            college_id=int(college_id),
+            classroom_id=int(classroom_id),
+        )
+        if not directed:
+            invite_invalid = True
+            error_msg = "This student invitation link is invalid, expired, or has already been used."
+        else:
+            locked_email = directed.get("invited_email") or ""
+            prefill_name = directed.get("invited_name") or ""
+
     return templates.TemplateResponse(
         "student_invite_login.html",
         {
@@ -718,11 +1308,17 @@ def student_invite_page(request: Request, college_id: int, classroom_id: int):
             "classroom_name": classroom["classroom_name"] if classroom else "Classroom",
             "college_name": college["college_name"] if college else "Campus",
             "invite_url": invite_url,
-            "error": None,
+            "invite_token": invite_token,
+            "locked_email": locked_email,
+            "prefill_name": prefill_name,
+            "invite_invalid": invite_invalid,
+            "otp_step": False,
+            "error": error_msg,
             "success": None,
         }
     )
-    
+
+
 @app.post("/student/invite/{college_id}/{classroom_id}")
 async def student_invite_submit(
     request: Request,
@@ -732,42 +1328,327 @@ async def student_invite_submit(
     prn: str = Form(...),
     email: str = Form(...),
     password: str = Form(...),
+    invite_token: str = Form(""),
     image: UploadFile = File(...)
 ):
     classroom = get_classroom_by_id(classroom_id)
-
     if not classroom:
         raise HTTPException(status_code=404, detail="Classroom not found")
-
     if classroom["college_id"] != college_id:
         raise HTTPException(status_code=403, detail="This classroom does not belong to this college")
 
-    result = await add_student_to_classroom_web(
-        classroom=classroom,
-        student_name=student_name.strip(),
-        student_prn=prn.strip(),
-        email=email.strip(),
-        password=password.strip(),
-        upload_file=image
-    )
-
     college = get_college_by_id(college_id)
+    college_name = college["college_name"] if college else "Campus"
+    classroom_name = classroom["classroom_name"] if classroom else "Classroom"
     invite_url = str(request.base_url).rstrip("/") + f"/student/invite/{college_id}/{classroom_id}"
+    token_clean = (invite_token or "").strip()
 
-    if not result:
+    def _render_error(msg: str, status_code: int = 400, locked: str = ""):
         return templates.TemplateResponse(
             "student_invite_login.html",
             {
                 "request": request,
                 "college_id": college_id,
                 "classroom_id": classroom_id,
-                "classroom_name": classroom["classroom_name"] if classroom else "Classroom",
-                "college_name": college["college_name"] if college else "Campus",
+                "classroom_name": classroom_name,
+                "college_name": college_name,
                 "invite_url": invite_url,
-                "error": "Failed to join classroom.",
+                "invite_token": token_clean,
+                "locked_email": locked,
+                "prefill_name": student_name.strip(),
+                "prefill_prn": prn.strip(),
+                "prefill_email": email.strip(),
+                "invite_invalid": False,
+                "otp_step": False,
+                "error": msg,
                 "success": None,
             },
-            status_code=400
+            status_code=status_code,
+        )
+
+    directed = None
+    locked_email = ""
+    if token_clean:
+        directed = get_valid_directed_invitation(
+            token_clean,
+            invite_type="student",
+            college_id=int(college_id),
+            classroom_id=int(classroom_id),
+        )
+        if not directed:
+            return _render_error("This student invitation link is invalid, expired, or has already been used.")
+        locked_email = normalize_email(directed["invited_email"])
+        if normalize_email(email) != locked_email:
+            return _render_error(
+                "You cannot substitute a different email address for this invitation.",
+                status_code=403,
+                locked=locked_email,
+            )
+
+    canonical_email = locked_email or normalize_email(email)
+    name_clean = student_name.strip()
+    prn_clean = prn.strip()
+    pw_clean = password.strip()
+
+    if not name_clean or not prn_clean or not canonical_email or "@" not in canonical_email:
+        return _render_error("All fields including a valid student email are required.", locked=locked_email)
+    if len(pw_clean) < 6:
+        return _render_error("Password must be at least 6 characters long.", locked=locked_email)
+
+    dup, dup_msg = student_exists_in_classroom(college_id, classroom_id, canonical_email, prn_clean)
+    if dup:
+        return _render_error(dup_msg, locked=locked_email)
+    pending_dup, pending_dup_msg = get_approval_repository().has_pending_student(college_id, classroom_id, canonical_email, prn_clean)
+    if pending_dup:
+        return _render_error(pending_dup_msg, locked=locked_email)
+
+    img_bytes = await image.read() if image else b""
+    if not image or not image.filename or not img_bytes:
+        return _render_error("Please upload a valid student photo.", locked=locked_email)
+
+    password_hash = encrypt_password(pw_clean).decode("utf-8")
+    pending_id = stage_pending_onboarding(
+        invite_type="student",
+        college_id=int(college_id),
+        classroom_id=int(classroom_id),
+        invited_email=canonical_email,
+        invited_name=name_clean,
+        payload={
+            "student_name": name_clean,
+            "prn": prn_clean,
+            "email": canonical_email,
+            "password_hash": password_hash,
+            "image_filename": image.filename,
+        },
+        staged_filename=image.filename,
+        staged_bytes=img_bytes,
+        directed_invite_id=directed["id"] if directed else None,
+    )
+
+    subject_key = f"student_invite:{int(college_id)}:{int(classroom_id)}:{pending_id}"
+    try:
+        challenge = create_otp_challenge(
+            purpose=OTP_PURPOSE_STUDENT_INVITE,
+            target_email=canonical_email,
+            subject_key=subject_key,
+            user_id=pending_id,
+            metadata={"college_id": int(college_id), "classroom_id": int(classroom_id), "pending_id": pending_id},
+            force_check_cooldown=False,
+            send_email_fn=lambda code: send_otp_email_sync(
+                to_email=canonical_email,
+                otp_code=code,
+                purpose_title="Student Classroom Invitation Verification",
+                purpose_description=f"Verify your email address to join {classroom_name} at {college_name} on CampusOS.",
+                recipient_name=name_clean,
+                context_label=f"{college_name} · {classroom_name} (PRN: {prn_clean})",
+            ),
+        )
+    except (EmailDeliveryError, OtpValidationError) as exc:
+        delete_pending_onboarding(pending_id)
+        return _render_error(f"Could not send verification OTP: {exc}", status_code=502, locked=locked_email)
+
+    attach_otp_to_pending(pending_id, challenge.challenge_id)
+
+    return templates.TemplateResponse(
+        "student_invite_login.html",
+        {
+            "request": request,
+            "college_id": college_id,
+            "classroom_id": classroom_id,
+            "classroom_name": classroom_name,
+            "college_name": college_name,
+            "invite_url": invite_url,
+            "invite_token": token_clean,
+            "locked_email": locked_email,
+            "invite_invalid": False,
+            "otp_step": True,
+            "pending_id": pending_id,
+            "challenge_id": challenge.challenge_id,
+            "masked_email": challenge.masked_email,
+            "cooldown_remaining": challenge.cooldown_seconds,
+            "submitted_name": name_clean,
+            "submitted_prn": prn_clean,
+            "submitted_email": canonical_email,
+            "error": None,
+            "success": f"We sent a 4-digit verification OTP to {challenge.masked_email}.",
+        },
+    )
+
+
+@app.post("/student/invite/{college_id}/{classroom_id}/verify")
+async def student_invite_verify(
+    request: Request,
+    college_id: int,
+    classroom_id: int,
+    pending_id: str = Form(...),
+    challenge_id: str = Form(...),
+    otp_code: str = Form(...),
+):
+    classroom = get_classroom_by_id(classroom_id)
+    if not classroom or classroom["college_id"] != college_id:
+        raise HTTPException(status_code=404, detail="Classroom not found")
+
+    college = get_college_by_id(college_id)
+    college_name = college["college_name"] if college else "Campus"
+    classroom_name = classroom["classroom_name"] if classroom else "Classroom"
+    invite_url = str(request.base_url).rstrip("/") + f"/student/invite/{college_id}/{classroom_id}"
+
+    pending = get_pending_onboarding(pending_id, invite_type="student")
+    if (
+        not pending
+        or int(pending["college_id"]) != int(college_id)
+        or int(pending.get("classroom_id") or -1) != int(classroom_id)
+    ):
+        return templates.TemplateResponse(
+            "student_invite_login.html",
+            {
+                "request": request,
+                "college_id": college_id,
+                "classroom_id": classroom_id,
+                "classroom_name": classroom_name,
+                "college_name": college_name,
+                "invite_url": invite_url,
+                "otp_step": False,
+                "error": "Verification session expired or already used. Please submit the registration form again.",
+                "success": None,
+            },
+            status_code=400,
+        )
+
+    payload = pending["payload"]
+    canonical_email = normalize_email(pending["invited_email"])
+    subject_key = f"student_invite:{int(college_id)}:{int(classroom_id)}:{pending['id']}"
+
+    try:
+        verify_otp_challenge(
+            challenge_id=challenge_id,
+            purpose=OTP_PURPOSE_STUDENT_INVITE,
+            subject_key=subject_key,
+            target_email=canonical_email,
+            otp_code=otp_code,
+        )
+    except (OtpValidationError, OtpAttemptsExceededError) as exc:
+        active_challenge_id = pending.get("otp_id") or challenge_id
+        return templates.TemplateResponse(
+            "student_invite_login.html",
+            {
+                "request": request,
+                "college_id": college_id,
+                "classroom_id": classroom_id,
+                "classroom_name": classroom_name,
+                "college_name": college_name,
+                "invite_url": invite_url,
+                "otp_step": True,
+                "pending_id": pending["id"],
+                "challenge_id": active_challenge_id,
+                "masked_email": mask_email(canonical_email),
+                "cooldown_remaining": get_challenge_cooldown_remaining(active_challenge_id),
+                "submitted_name": payload.get("student_name", ""),
+                "submitted_prn": payload.get("prn", ""),
+                "submitted_email": canonical_email,
+                "error": str(exc),
+                "success": None,
+            },
+            status_code=400,
+        )
+
+    directed_id = payload.get("directed_invite_id")
+    approval_repo = get_approval_repository()
+    dup, dup_msg = student_exists_in_classroom(college_id, classroom_id, canonical_email, payload["prn"])
+    if dup:
+        mark_pending_completed(pending["id"], directed_invite_id=directed_id)
+        return templates.TemplateResponse(
+            "student_invite_login.html",
+            {
+                "request": request,
+                "college_id": college_id,
+                "classroom_id": classroom_id,
+                "classroom_name": classroom_name,
+                "college_name": college_name,
+                "invite_url": invite_url,
+                "otp_step": False,
+                "awaiting_approval": False,
+                "error": dup_msg,
+                "success": None,
+            },
+            status_code=400,
+        )
+
+    staged_bytes = read_pending_staged_bytes(pending)
+    if not staged_bytes:
+        return templates.TemplateResponse(
+            "student_invite_login.html",
+            {
+                "request": request,
+                "college_id": college_id,
+                "classroom_id": classroom_id,
+                "classroom_name": classroom_name,
+                "college_name": college_name,
+                "invite_url": invite_url,
+                "otp_step": False,
+                "awaiting_approval": False,
+                "error": "Uploaded photo expired. Please re-submit your registration.",
+                "success": None,
+            },
+            status_code=400,
+        )
+
+    try:
+        pending_student = approval_repo.create_pending_student(
+            college_id=int(college_id),
+            class_id=int(classroom_id),
+            student_name=payload["student_name"],
+            prn=payload["prn"],
+            email=canonical_email,
+            password_hash=payload["password_hash"],
+            image_filename=payload.get("image_filename") or "student.jpg",
+            image_bytes=staged_bytes,
+        )
+    except ApprovalConflictError as exc:
+        mark_pending_completed(pending["id"], directed_invite_id=directed_id)
+        return templates.TemplateResponse(
+            "student_invite_login.html",
+            {
+                "request": request,
+                "college_id": college_id,
+                "classroom_id": classroom_id,
+                "classroom_name": classroom_name,
+                "college_name": college_name,
+                "invite_url": invite_url,
+                "otp_step": False,
+                "awaiting_approval": False,
+                "error": str(exc),
+                "success": None,
+            },
+            status_code=409,
+        )
+
+    mark_pending_completed(pending["id"], directed_invite_id=directed_id)
+
+    try:
+        send_status_notification_sync(
+            to_email=canonical_email,
+            subject="CampusOS — Student Registration Received (Awaiting Teacher Approval)",
+            heading="Email Verified — Awaiting Classroom Approval",
+            badge_label="Pending Approval",
+            recipient_name=payload["student_name"],
+            body_paragraphs=[
+                f"Your email address has been verified and your registration for {classroom_name} at {college_name} has been submitted for teacher approval.",
+                "Classroom access will be activated only after your classroom teacher approves your request. Please remember your College ID and Class ID below for login once approved.",
+            ],
+            details=[
+                ("College", college_name),
+                ("College ID", str(college_id)),
+                ("Classroom", classroom_name),
+                ("Class ID", str(classroom_id)),
+                ("PRN / Roll No", payload["prn"]),
+                ("Email", canonical_email),
+            ],
+        )
+    except EmailDeliveryError as exc:
+        approval_repo.update_pending_student(
+            pending_student["id"],
+            {"notification_status": "failed", "notification_error": str(exc)},
         )
 
     return templates.TemplateResponse(
@@ -776,13 +1657,72 @@ async def student_invite_submit(
             "request": request,
             "college_id": college_id,
             "classroom_id": classroom_id,
-            "classroom_name": classroom["classroom_name"] if classroom else "Classroom",
-            "college_name": college["college_name"] if college else "Campus",
+            "classroom_name": classroom_name,
+            "college_name": college_name,
             "invite_url": invite_url,
+            "otp_step": False,
+            "awaiting_approval": True,
+            "submitted_name": payload["student_name"],
+            "submitted_prn": payload["prn"],
+            "submitted_email": canonical_email,
             "error": None,
-            "success": "Student account created successfully! You can now log in from the home page.",
+            "success": "Email verified — Awaiting classroom approval.",
         }
     )
+
+
+@app.post("/student/invite/{college_id}/{classroom_id}/resend-otp")
+async def student_invite_resend_otp(
+    request: Request,
+    college_id: int,
+    classroom_id: int,
+    pending_id: str = Form(...),
+):
+    pending = get_pending_onboarding(pending_id, invite_type="student")
+    if (
+        not pending
+        or int(pending["college_id"]) != int(college_id)
+        or int(pending.get("classroom_id") or -1) != int(classroom_id)
+    ):
+        raise HTTPException(status_code=404, detail="Pending verification session expired. Please restart registration.")
+
+    classroom = get_classroom_by_id(classroom_id)
+    college = get_college_by_id(college_id)
+    college_name = college["college_name"] if college else "Campus"
+    classroom_name = classroom["classroom_name"] if classroom else "Classroom"
+    canonical_email = normalize_email(pending["invited_email"])
+    subject_key = f"student_invite:{int(college_id)}:{int(classroom_id)}:{pending['id']}"
+
+    try:
+        challenge = create_otp_challenge(
+            purpose=OTP_PURPOSE_STUDENT_INVITE,
+            target_email=canonical_email,
+            subject_key=subject_key,
+            user_id=pending["id"],
+            metadata={"college_id": int(college_id), "classroom_id": int(classroom_id), "pending_id": pending["id"]},
+            force_check_cooldown=True,
+            send_email_fn=lambda code: send_otp_email_sync(
+                to_email=canonical_email,
+                otp_code=code,
+                purpose_title="Student Classroom Invitation Verification",
+                purpose_description=f"Use this new 4-digit code to verify your email for {classroom_name}.",
+                recipient_name=pending.get("invited_name"),
+                context_label=f"{college_name} · {classroom_name}",
+            ),
+        )
+    except OtpCooldownError as exc:
+        return JSONResponse(status_code=429, content={"success": False, "detail": str(exc), "retry_after": exc.retry_after})
+    except (EmailDeliveryError, OtpValidationError) as exc:
+        return JSONResponse(status_code=502, content={"success": False, "detail": str(exc)})
+
+    attach_otp_to_pending(pending["id"], challenge.challenge_id)
+    return {
+        "success": True,
+        "challenge_id": challenge.challenge_id,
+        "cooldown_seconds": challenge.cooldown_seconds,
+        "masked_email": challenge.masked_email,
+        "message": f"A new 4-digit OTP was sent to {challenge.masked_email}.",
+    }
     
 @app.post("/student/invite/login")
 def student_invite_login(
@@ -984,7 +1924,7 @@ def dashboard(request: Request):
     if user.get("role") == "student":
         return RedirectResponse(url="/student/dashboard", status_code=303)
 
-    if user.get("role") not in ["hod", "teacher"]:
+    if not has_role_permission(user.get("role"), min_role="teacher"):
         return RedirectResponse(url="/login", status_code=303)
 
     college_id = user["college_id"]
@@ -1122,6 +2062,12 @@ def dashboard(request: Request):
     if worst_class:
         alerts.append(f"Needs attention: {worst_class['class']}")
 
+    pending_teachers = (
+        get_approval_repository().list_pending_teachers(college_id)
+        if user.get("role") == "hod"
+        else []
+    )
+
     return templates.TemplateResponse(
         "main_dashboard.html",
         {
@@ -1133,6 +2079,8 @@ def dashboard(request: Request):
             "student_count": total_students,
             "defaulter_count": total_defaulters,
             "teacher_count": len(teachers),
+            "pending_teachers": pending_teachers,
+            "pending_teacher_count": len(pending_teachers),
             "current_role": user["role"],
             "current_user_name": user.get("name"),
             "current_user_email": user.get("email"),
@@ -1155,13 +2103,14 @@ def staff_dashboard(request: Request):
     user = get_current_user_from_request(request)
     if not user or not user.get("college_id"):
         return RedirectResponse(url="/login", status_code=303)
-    if user.get("role") != "hod":
+    if not has_role_permission(user.get("role"), min_role="hod"):
         if user.get("role") == "teacher":
             return RedirectResponse(url="/dashboard", status_code=303)
         return RedirectResponse(url="/student/dashboard", status_code=303)
 
     college = get_college_by_id(user["college_id"]) or {}
     teachers = get_teachers_by_college(user["college_id"])
+    pending_teachers = get_approval_repository().list_pending_teachers(int(user["college_id"]))
     teacher_invite_link = f"{_public_base_url(request)}/teacher/invite/{user['college_id']}"
 
     return templates.TemplateResponse(
@@ -1171,6 +2120,8 @@ def staff_dashboard(request: Request):
             "college": college,
             "teachers": teachers,
             "teacher_count": len(teachers),
+            "pending_teachers": pending_teachers,
+            "pending_teacher_count": len(pending_teachers),
             "teacher_invite_link": teacher_invite_link,
             "current_user_name": user.get("name"),
             "current_user_email": user.get("email"),
@@ -1186,8 +2137,9 @@ def set_defaulter(
     classroom_id: int,
     defaulter: int = Form(...)
 ):
-    user = get_current_user_from_request(request)
-    if not user or user.get("role") not in ["teacher", "hod"]:
+    user = require_api_role("teacher")(request)
+    classroom = get_classroom_by_id(classroom_id)
+    if not classroom or classroom["college_id"] != user["college_id"]:
         raise HTTPException(status_code=403, detail="Unauthorized")
 
     result = update_defaulter_threshold(classroom_id, defaulter)
@@ -1203,9 +2155,10 @@ def set_teacher(
     classroom_id: int,
     class_teacher: str = Form(...)
 ):
-    user = get_current_user_from_request(request)
-    if not user or user.get("role") != "hod":
-        raise HTTPException(status_code=403, detail="Unauthorized: Only HOD can assign class teachers")
+    user = require_api_role("hod")(request)
+    classroom = get_classroom_by_id(classroom_id)
+    if not classroom or classroom["college_id"] != user["college_id"]:
+        raise HTTPException(status_code=403, detail="Unauthorized")
 
     result = update_class_teacher(
         classroom_id,
@@ -1227,7 +2180,7 @@ def classroom_dashboard(request: Request, classroom_id: int):
     if user.get("role") == "student":
         return RedirectResponse(url="/student/dashboard", status_code=303)
 
-    if user.get("role") not in ["hod", "teacher"]:
+    if not has_role_permission(user.get("role"), min_role="teacher"):
         return RedirectResponse(url="/login", status_code=303)
 
     classroom = get_classroom_by_id(classroom_id)
@@ -1344,6 +2297,12 @@ def classroom_dashboard(request: Request, classroom_id: int):
     student_join_link = f"{base_url}/student/invite/{user['college_id']}/{classroom['id']}"
     teachers = get_teachers_by_college(user["college_id"])
     college = get_college_by_id(user["college_id"]) or {}
+    can_approve_students = _can_manage_classroom(user, classroom)
+    pending_students = (
+        get_approval_repository().list_pending_students(int(user["college_id"]), int(classroom_id))
+        if can_approve_students
+        else []
+    )
 
     return templates.TemplateResponse(
         "class_dashboard.html",
@@ -1354,6 +2313,9 @@ def classroom_dashboard(request: Request, classroom_id: int):
             "students": students,
             "defualters_count": defaulter_count,
             "student_count": len(students),
+            "pending_students": pending_students,
+            "pending_student_count": len(pending_students),
+            "can_approve_students": can_approve_students,
             "current_role": user["role"],
             "current_user_name": user.get("name"),
             "current_user_email": user.get("email"),
@@ -1385,103 +2347,260 @@ async def add_student_web(
     password: str = Form(...),
     image: UploadFile = File(...)
 ):
-    user = get_current_user_from_request(request)
-    if not user or not user.get("college_id") or user.get("role") not in ["teacher", "hod"]:
-        return RedirectResponse(url="/login", status_code=303)
-
+    user = require_api_role("teacher")(request)
     classroom = get_classroom_by_id(classroom_id)
 
     if not classroom:
         raise HTTPException(status_code=404, detail="Classroom not found")
-
     if classroom["college_id"] != user["college_id"]:
         raise HTTPException(status_code=403, detail="This classroom does not belong to current college")
 
+    college_id = int(user["college_id"])
     student_name = student_name.strip()
     prn = prn.strip()
-    email = email.strip()
+    email_norm = normalize_email(email)
     password = password.strip()
 
-    students = get_students_from_classroom_table(classroom["classroom_table"])
-    base_url = str(request.base_url).rstrip("/")
-    student_join_link = f"{base_url}/student/join?classroom_id={classroom_id}"
-    teacher_join_link = f"{base_url}/teacher/join"
-    college = get_college_by_id(user["college_id"]) or {}
+    if not student_name or not prn or not email_norm or "@" not in email_norm or not password:
+        raise HTTPException(status_code=400, detail="All fields including a valid student email are required.")
+    if len(password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters long.")
 
-    if not student_name or not prn or not email or not password:
-        return templates.TemplateResponse(
-            "class_dashboard.html",
-            {
-                "request": request,
-                "college": college,
-                "classroom": classroom,
-                "students": students,
-                "student_count": len(students),
-                "error_message": "All fields are required.",
-                "success_message": None,
-                "current_role": user["role"],
-                "current_user_name": user.get("name"),
-                "current_user_email": user.get("email"),
-                "student_join_link": student_join_link,
-                "teacher_join_link": teacher_join_link,
-            },
-            status_code=400
+    dup, dup_msg = student_exists_in_classroom(college_id, classroom_id, email_norm, prn)
+    if dup:
+        raise HTTPException(status_code=400, detail=dup_msg)
+
+    img_bytes = await image.read() if image else b""
+    if not image or not image.filename or not img_bytes:
+        raise HTTPException(status_code=400, detail="Please select a valid student photo.")
+
+    password_hash = encrypt_password(password).decode("utf-8")
+    pending_id = stage_pending_onboarding(
+        invite_type="student",
+        college_id=college_id,
+        classroom_id=int(classroom_id),
+        invited_email=email_norm,
+        invited_name=student_name,
+        payload={
+            "student_name": student_name,
+            "prn": prn,
+            "email": email_norm,
+            "password_hash": password_hash,
+            "image_filename": image.filename,
+            "initiated_by": normalize_email(user.get("email") or user.get("sub") or ""),
+        },
+        staged_filename=image.filename,
+        staged_bytes=img_bytes,
+    )
+
+    college = get_college_by_id(college_id) or {}
+    college_name = college.get("college_name") or "Campus"
+    classroom_name = classroom.get("classroom_name") or "Classroom"
+    subject_key = f"student_invite:{college_id}:{int(classroom_id)}:{pending_id}"
+
+    try:
+        challenge = create_otp_challenge(
+            purpose=OTP_PURPOSE_STUDENT_INVITE,
+            target_email=email_norm,
+            subject_key=subject_key,
+            user_id=pending_id,
+            metadata={"college_id": college_id, "classroom_id": int(classroom_id), "pending_id": pending_id},
+            force_check_cooldown=False,
+            send_email_fn=lambda code: send_otp_email_sync(
+                to_email=email_norm,
+                otp_code=code,
+                purpose_title="Student Account Activation Verification",
+                purpose_description=f"Your instructor invited you to {classroom_name} at {college_name}. Share this 4-digit OTP to verify your email and complete enrollment.",
+                recipient_name=student_name,
+                context_label=f"{college_name} · {classroom_name} (PRN: {prn})",
+            ),
         )
+    except (EmailDeliveryError, OtpValidationError) as exc:
+        delete_pending_onboarding(pending_id)
+        raise HTTPException(status_code=502, detail=f"Could not send verification OTP: {exc}")
 
-    if not image or not image.filename:
-        return templates.TemplateResponse(
-            "class_dashboard.html",
-            {
-                "request": request,
-                "college": college,
-                "classroom": classroom,
-                "students": students,
-                "student_count": len(students),
-                "error_message": "Please select an image.",
-                "success_message": None,
-                "current_role": user["role"],
-                "current_user_name": user.get("name"),
-                "current_user_email": user.get("email"),
-                "student_join_link": student_join_link,
-                "teacher_join_link": teacher_join_link,
-            },
-            status_code=400
+    attach_otp_to_pending(pending_id, challenge.challenge_id)
+    return {
+        "success": True,
+        "otp_required": True,
+        "pending_id": pending_id,
+        "challenge_id": challenge.challenge_id,
+        "masked_email": challenge.masked_email,
+        "cooldown_seconds": challenge.cooldown_seconds,
+        "message": f"Verification OTP sent to {challenge.masked_email}.",
+    }
+
+
+@app.post("/classroom/{classroom_id}/add-student/verify")
+async def add_student_verify_otp(
+    request: Request,
+    classroom_id: int,
+    pending_id: str = Form(...),
+    challenge_id: str = Form(...),
+    otp_code: str = Form(...),
+):
+    user = require_api_role("teacher")(request)
+    classroom = get_classroom_by_id(classroom_id)
+    if not classroom or classroom["college_id"] != user["college_id"]:
+        raise HTTPException(status_code=403, detail="Unauthorized classroom access.")
+
+    college_id = int(user["college_id"])
+    pending = get_pending_onboarding(pending_id, invite_type="student")
+    if (
+        not pending
+        or int(pending["college_id"]) != college_id
+        or int(pending.get("classroom_id") or -1) != int(classroom_id)
+    ):
+        raise HTTPException(status_code=400, detail="Verification session expired. Please re-submit the student form.")
+
+    payload = pending["payload"]
+    canonical_email = normalize_email(pending["invited_email"])
+    subject_key = f"student_invite:{college_id}:{int(classroom_id)}:{pending['id']}"
+
+    try:
+        verify_otp_challenge(
+            challenge_id=challenge_id,
+            purpose=OTP_PURPOSE_STUDENT_INVITE,
+            subject_key=subject_key,
+            target_email=canonical_email,
+            otp_code=otp_code,
         )
+    except (OtpValidationError, OtpAttemptsExceededError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
-    result = await add_student_to_classroom_web(
+    dup, dup_msg = student_exists_in_classroom(college_id, classroom_id, canonical_email, payload["prn"])
+    if dup:
+        mark_pending_completed(pending["id"])
+        raise HTTPException(status_code=400, detail=dup_msg)
+
+    staged_bytes = read_pending_staged_bytes(pending)
+    if not staged_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded photo expired. Please re-submit.")
+
+    result = finalize_student_invitation(
         classroom=classroom,
-        student_name=student_name,
-        student_prn=prn,
-        email=email,
-        password=password,
-        upload_file=image
+        student_name=payload["student_name"],
+        student_prn=payload["prn"],
+        email=canonical_email,
+        password_hash=payload["password_hash"],
+        image_filename=payload.get("image_filename") or "student.jpg",
+        image_bytes=staged_bytes,
     )
-
     if not result:
-        students = get_students_from_classroom_table(classroom["classroom_table"])
-        return templates.TemplateResponse(
-            "class_dashboard.html",
-            {
-                "request": request,
-                "college": college,
-                "classroom": classroom,
-                "students": students,
-                "student_count": len(students),
-                "error_message": "Failed to add student.",
-                "success_message": None,
-                "current_role": user["role"],
-                "current_user_name": user.get("name"),
-                "current_user_email": user.get("email"),
-                "student_join_link": student_join_link,
-                "teacher_join_link": teacher_join_link,
-            },
-            status_code=500
-        )
+        raise HTTPException(status_code=500, detail="Failed to add student.")
 
-    return RedirectResponse(
-        url=f"/classroom/{classroom_id}",
-        status_code=303
+    mark_pending_completed(pending["id"])
+    return {"success": True, "message": f"{payload['student_name']} verified and added to classroom."}
+
+
+@app.post("/classroom/{classroom_id}/add-student/resend-otp")
+async def add_student_resend_otp(
+    request: Request,
+    classroom_id: int,
+    pending_id: str = Form(...),
+):
+    user = require_api_role("teacher")(request)
+    classroom = get_classroom_by_id(classroom_id)
+    if not classroom or classroom["college_id"] != user["college_id"]:
+        raise HTTPException(status_code=403, detail="Unauthorized classroom access.")
+
+    college_id = int(user["college_id"])
+    pending = get_pending_onboarding(pending_id, invite_type="student")
+    if (
+        not pending
+        or int(pending["college_id"]) != college_id
+        or int(pending.get("classroom_id") or -1) != int(classroom_id)
+    ):
+        raise HTTPException(status_code=404, detail="Pending verification session expired.")
+
+    college = get_college_by_id(college_id) or {}
+    college_name = college.get("college_name") or "Campus"
+    classroom_name = classroom.get("classroom_name") or "Classroom"
+    canonical_email = normalize_email(pending["invited_email"])
+    subject_key = f"student_invite:{college_id}:{int(classroom_id)}:{pending['id']}"
+
+    try:
+        challenge = create_otp_challenge(
+            purpose=OTP_PURPOSE_STUDENT_INVITE,
+            target_email=canonical_email,
+            subject_key=subject_key,
+            user_id=pending["id"],
+            metadata={"college_id": college_id, "classroom_id": int(classroom_id), "pending_id": pending["id"]},
+            force_check_cooldown=True,
+            send_email_fn=lambda code: send_otp_email_sync(
+                to_email=canonical_email,
+                otp_code=code,
+                purpose_title="Student Account Activation Verification",
+                purpose_description=f"Use this new 4-digit code to verify email for {classroom_name}.",
+                recipient_name=pending.get("invited_name"),
+                context_label=f"{college_name} · {classroom_name}",
+            ),
+        )
+    except OtpCooldownError as exc:
+        return JSONResponse(status_code=429, content={"success": False, "detail": str(exc), "retry_after": exc.retry_after})
+    except (EmailDeliveryError, OtpValidationError) as exc:
+        return JSONResponse(status_code=502, content={"success": False, "detail": str(exc)})
+
+    attach_otp_to_pending(pending["id"], challenge.challenge_id)
+    return {
+        "success": True,
+        "challenge_id": challenge.challenge_id,
+        "cooldown_seconds": challenge.cooldown_seconds,
+        "masked_email": challenge.masked_email,
+        "message": f"A new 4-digit OTP was sent to {challenge.masked_email}.",
+    }
+
+
+@app.post("/api/classroom/{classroom_id}/invite-email")
+async def api_send_student_invite_email(
+    request: Request,
+    classroom_id: int,
+    student_email: str = Form(...),
+    student_name: str = Form(""),
+):
+    user = require_api_role("teacher")(request)
+    classroom = get_classroom_by_id(classroom_id)
+    if not classroom or classroom["college_id"] != user["college_id"]:
+        raise HTTPException(status_code=403, detail="Unauthorized classroom access.")
+
+    college_id = int(user["college_id"])
+    email_norm = normalize_email(student_email)
+    if not email_norm or "@" not in email_norm:
+        raise HTTPException(status_code=400, detail="Valid student email is required.")
+
+    dup, dup_msg = student_exists_in_classroom(college_id, classroom_id, email_norm)
+    if dup:
+        raise HTTPException(status_code=400, detail=dup_msg)
+
+    college = get_college_by_id(college_id) or {}
+    college_name = college.get("college_name") or "Campus"
+    classroom_name = classroom.get("classroom_name") or "Classroom"
+    _, plain_token = create_directed_invitation(
+        invite_type="student",
+        college_id=college_id,
+        classroom_id=int(classroom_id),
+        invited_email=email_norm,
+        invited_name=student_name.strip() or None,
     )
+    invite_url = f"{_public_base_url(request)}/student/invite/{college_id}/{classroom_id}?invite={quote(plain_token)}"
+    subject, text_body, html_body = build_invitation_email_content(
+        invite_url=invite_url,
+        role_label="Student",
+        college_name=college_name,
+        classroom_name=classroom_name,
+        recipient_name=student_name.strip() or None,
+    )
+    try:
+        await send_email_async(to_email=email_norm, subject=subject, text_body=text_body, html_body=html_body)
+    except EmailDeliveryError as exc:
+        raise HTTPException(status_code=502, detail=f"Failed to send invitation email: {exc}")
+
+    return {
+        "success": True,
+        "invite_url": invite_url,
+        "invited_email": email_norm,
+        "message": f"Invitation link emailed to {email_norm}.",
+    }
 
 
 @app.get("/student/view/{classroom_id}/{prn}")
@@ -1637,9 +2756,7 @@ async def update_attendance(
     slot_label: str = Form(...),
     new_status: str = Form(...)
 ):
-    user = get_current_user_from_request(request)
-    if not user or user.get("role") not in ["teacher", "hod"]:
-        raise HTTPException(status_code=403, detail="Unauthorized")
+    user = require_api_role("teacher")(request)
 
     success = update_attendance_slot(
         college_id=user["college_id"],
@@ -1659,7 +2776,7 @@ async def update_attendance(
 @app.get("/classroom/{classroom_id}/export/csv")
 def export_classroom_csv(request: Request, classroom_id: int):
     user = get_current_user_from_request(request)
-    if not user or not user.get("college_id") or user.get("role") not in ["teacher", "hod"]:
+    if not user or not user.get("college_id") or not has_role_permission(user.get("role"), min_role="teacher"):
         return RedirectResponse(url="/login", status_code=303)
 
     classroom = get_classroom_by_id(classroom_id)
@@ -1859,9 +2976,7 @@ def _rebuild_helpdesk_kb(college_id: int) -> int:
 
 @app.get("/api/helpdesk/documents")
 def list_helpdesk_documents(request: Request):
-    user = get_current_user_from_request(request)
-    if not user or user.get("role") != "hod" or not user.get("college_id"):
-        raise HTTPException(status_code=403, detail="Unauthorized: HOD access required.")
+    user = require_api_role("hod")(request)
 
     college_id = int(user["college_id"])
     chunk_count = 0
@@ -1886,9 +3001,7 @@ async def upload_helpdesk_handbook(
     file: UploadFile = File(...),
     replace_existing: bool = Form(True),
 ):
-    user = get_current_user_from_request(request)
-    if not user or user.get("role") != "hod" or not user.get("college_id"):
-        raise HTTPException(status_code=403, detail="Unauthorized: HOD access required.")
+    user = require_api_role("hod")(request)
 
     college_id = int(user["college_id"])
     docs_dir = _helpdesk_college_docs_dir(college_id)
@@ -1948,9 +3061,7 @@ async def upload_helpdesk_handbook(
 
 @app.delete("/api/helpdesk/documents/{filename}")
 async def delete_helpdesk_document(request: Request, filename: str):
-    user = get_current_user_from_request(request)
-    if not user or user.get("role") != "hod" or not user.get("college_id"):
-        raise HTTPException(status_code=403, detail="Unauthorized: HOD access required.")
+    user = require_api_role("hod")(request)
 
     college_id = int(user["college_id"])
     docs_dir = _helpdesk_college_docs_dir(college_id)
@@ -1976,6 +3087,678 @@ async def delete_helpdesk_document(request: Request, filename: str):
 
 
 # ---------------------------------------------------------------------------
+# Classroom Manager Authorization & Two-Stage Admission Approval Helpers
+# ---------------------------------------------------------------------------
+
+def _can_manage_classroom(user: Optional[dict], classroom: Optional[dict]) -> bool:
+    if not user or not classroom:
+        return False
+    role = (user.get("role") or "").strip().lower()
+    if role not in {"teacher", "hod"}:
+        return False
+    if int(classroom.get("college_id") or -1) != int(user.get("college_id") or -2):
+        return False
+    if role == "hod":
+        return True
+    assigned = (classroom.get("class_teacher") or "").strip()
+    if not assigned or assigned.lower() == "not assigned":
+        return True
+    assigned_low = assigned.lower()
+    user_name = (user.get("name") or "").strip().lower()
+    user_email = (user.get("email") or "").strip().lower()
+    return user_name == assigned_low or (bool(user_email) and user_email == assigned_low)
+
+
+def _require_classroom_manager(request: Request, classroom_id: int) -> tuple[dict, dict]:
+    user = require_api_role("teacher")(request)
+    classroom = get_classroom_by_id(classroom_id)
+    if not classroom or int(classroom.get("college_id") or -1) != int(user["college_id"]):
+        raise HTTPException(status_code=404, detail="Classroom not found in your college.")
+    if not _can_manage_classroom(user, classroom):
+        raise HTTPException(status_code=403, detail="Unauthorized: You are not assigned to manage this classroom.")
+    return user, classroom
+
+
+def _guess_image_media_type(filename: Optional[str]) -> str:
+    ext = Path(filename or "").suffix.lower()
+    if ext == ".png":
+        return "image/png"
+    if ext == ".webp":
+        return "image/webp"
+    return "image/jpeg"
+
+
+def _send_student_approval_email(rec: dict, classroom: dict, college: dict) -> tuple[bool, Optional[str]]:
+    college_name = college.get("college_name") or "Campus"
+    classroom_name = classroom.get("classroom_name") or "Classroom"
+    try:
+        send_status_notification_sync(
+            to_email=rec["email"],
+            subject="CampusOS — Your Student Registration Has Been Approved",
+            heading="Student Registration Approved",
+            badge_label="Approved",
+            recipient_name=rec.get("student_name"),
+            accent_color="#1f9d6a",
+            body_paragraphs=[
+                "Your student registration has been verified and approved by your classroom teacher.",
+                "You can now access CampusOS using your College ID, Class ID, and registered login credentials.",
+            ],
+            details=[
+                ("College", college_name),
+                ("College ID", str(rec["college_id"])),
+                ("Classroom", classroom_name),
+                ("Class ID", str(rec["class_id"])),
+                ("PRN / Roll No", str(rec["prn"])),
+                ("Email", str(rec["email"])),
+            ],
+        )
+        return True, None
+    except EmailDeliveryError as exc:
+        return False, str(exc)
+
+
+def _send_student_rejection_email(rec: dict, classroom: dict, college: dict, reason: Optional[str]) -> tuple[bool, Optional[str]]:
+    college_name = college.get("college_name") or "Campus"
+    classroom_name = classroom.get("classroom_name") or "Classroom"
+    paragraphs = [
+        f"Your student registration request for {classroom_name} at {college_name} was not approved by the classroom teacher.",
+    ]
+    if reason and reason.strip():
+        paragraphs.append(f"Reason provided: {reason.strip()}")
+    paragraphs.append("If you believe this was an error, please contact your classroom instructor or institution administrator.")
+    try:
+        send_status_notification_sync(
+            to_email=rec["email"],
+            subject="CampusOS — Update on Your Student Registration",
+            heading="Student Registration Not Approved",
+            badge_label="Not Approved",
+            recipient_name=rec.get("student_name"),
+            accent_color="#d85165",
+            body_paragraphs=paragraphs,
+            details=[
+                ("College", college_name),
+                ("Classroom", classroom_name),
+                ("PRN / Roll No", str(rec["prn"])),
+            ],
+        )
+        return True, None
+    except EmailDeliveryError as exc:
+        return False, str(exc)
+
+
+def _send_teacher_approval_email(rec: dict, college: dict) -> tuple[bool, Optional[str]]:
+    college_name = college.get("college_name") or "Campus"
+    try:
+        send_status_notification_sync(
+            to_email=rec["email"],
+            subject="CampusOS — Your Faculty Registration Has Been Approved",
+            heading="Faculty Account Approved",
+            badge_label="Approved",
+            recipient_name=rec.get("teacher_name"),
+            accent_color="#1f9d6a",
+            body_paragraphs=[
+                f"Your faculty registration for {college_name} has been approved by your HOD / Principal.",
+                "You can now log in to the CampusOS Faculty portal using your College ID, registered name, email, and password.",
+            ],
+            details=[
+                ("College", college_name),
+                ("College ID", str(rec["college_id"])),
+                ("Faculty Name", str(rec["teacher_name"])),
+                ("Email", str(rec["email"])),
+            ],
+        )
+        return True, None
+    except EmailDeliveryError as exc:
+        return False, str(exc)
+
+
+def _send_teacher_rejection_email(rec: dict, college: dict, reason: Optional[str]) -> tuple[bool, Optional[str]]:
+    college_name = college.get("college_name") or "Campus"
+    paragraphs = [
+        f"Your faculty registration request for {college_name} was not approved by the HOD / Principal.",
+    ]
+    if reason and reason.strip():
+        paragraphs.append(f"Reason provided: {reason.strip()}")
+    paragraphs.append("Please contact your Head of Department if you need further assistance.")
+    try:
+        send_status_notification_sync(
+            to_email=rec["email"],
+            subject="CampusOS — Update on Your Faculty Registration",
+            heading="Faculty Registration Not Approved",
+            badge_label="Not Approved",
+            recipient_name=rec.get("teacher_name"),
+            accent_color="#d85165",
+            body_paragraphs=paragraphs,
+            details=[
+                ("College", college_name),
+                ("College ID", str(rec["college_id"])),
+            ],
+        )
+        return True, None
+    except EmailDeliveryError as exc:
+        return False, str(exc)
+
+
+# ---------------------------------------------------------------------------
+# Student Self-Profile & OTP-Protected Password Change Endpoints
+# ---------------------------------------------------------------------------
+
+def _get_authenticated_student_context(request: Request) -> tuple[dict, dict, dict]:
+    user = require_api_role("student", allowed_roles=["student"])(request)
+    college_id = user.get("college_id")
+    classroom_id = user.get("classroom_id")
+    prn = str(user.get("prn") or "").strip()
+    if college_id is None or classroom_id is None or not prn:
+        raise HTTPException(status_code=403, detail="Incomplete student session context.")
+
+    classroom = get_classroom_by_id(int(classroom_id))
+    if not classroom or int(classroom.get("college_id") or -1) != int(college_id):
+        raise HTTPException(status_code=404, detail="Classroom not found.")
+
+    student = get_student_by_prn_for_teacher(int(college_id), int(classroom_id), prn)
+    if not student:
+        raise HTTPException(status_code=404, detail="Student profile not found.")
+    return user, classroom, student
+
+
+@app.get("/api/student/profile")
+def api_get_student_profile(request: Request):
+    user, classroom, student = _get_authenticated_student_context(request)
+    college = get_college_by_id(int(user["college_id"])) or {}
+    dash = get_student_dashboard_data_by_prn(
+        college_id=int(user["college_id"]),
+        classroom_id=int(user["classroom_id"]),
+        prn=str(student["prn"]),
+    ) or {}
+    return {
+        "success": True,
+        "profile": {
+            "student_name": student.get("student_name", ""),
+            "prn": student.get("prn", ""),
+            "email": student.get("email", ""),
+            "college_id": int(user["college_id"]),
+            "college_name": college.get("college_name") or "Campus",
+            "classroom_id": int(user["classroom_id"]),
+            "classroom_name": classroom.get("classroom_name") or "Classroom",
+            "class_teacher": classroom.get("class_teacher") or "Not assigned",
+            "img_url": student.get("img_url", ""),
+            "attendance_percent": dash.get("attendance_percent", 0),
+            "present_count": dash.get("present_count", 0),
+            "absent_count": dash.get("absent_count", 0),
+            "pending_count": dash.get("pending_count", 0),
+        },
+    }
+
+
+@app.post("/api/student/profile/update")
+async def api_update_student_profile(request: Request):
+    user, _, student = _get_authenticated_student_context(request)
+    form = await request.form()
+
+    if "password" in form or "new_password" in form:
+        raise HTTPException(status_code=400, detail="Password changes require email OTP verification via the Change Password flow.")
+
+    student_name = str(form.get("student_name") or "").strip()
+    ok, message, updated = update_student_self_profile(
+        college_id=int(user["college_id"]),
+        classroom_id=int(user["classroom_id"]),
+        prn=str(student["prn"]),
+        student_name=student_name,
+    )
+    if not ok:
+        raise HTTPException(status_code=400, detail=message)
+
+    refreshed_token = create_access_token({
+        "sub": str(student["prn"]),
+        "name": updated["student_name"],
+        "email": student.get("email") or user.get("email"),
+        "role": "student",
+        "college_id": int(user["college_id"]),
+        "classroom_id": int(user["classroom_id"]),
+        "prn": str(student["prn"]),
+    })
+    resp = JSONResponse(content={"success": True, "message": message, "profile": updated})
+    set_auth_cookie(resp, refreshed_token)
+    return resp
+
+
+@app.post("/api/student/password-otp/request")
+async def api_request_student_self_password_otp(request: Request):
+    user, classroom, student = _get_authenticated_student_context(request)
+    college_id = int(user["college_id"])
+    classroom_id = int(user["classroom_id"])
+    prn = str(student["prn"])
+    registered_email = normalize_email(student.get("email") or "")
+    if not registered_email or "@" not in registered_email:
+        raise HTTPException(status_code=400, detail="No valid registered email found on your student account.")
+
+    college = get_college_by_id(college_id) or {}
+    subject_key = f"stu_self_pw:{college_id}:{classroom_id}:{prn}"
+
+    try:
+        challenge = create_otp_challenge(
+            purpose=OTP_PURPOSE_STUDENT_SELF_PASSWORD,
+            target_email=registered_email,
+            subject_key=subject_key,
+            user_id=prn,
+            metadata={"college_id": college_id, "classroom_id": classroom_id, "prn": prn},
+            force_check_cooldown=True,
+            send_email_fn=lambda code: send_otp_email_sync(
+                to_email=registered_email,
+                otp_code=code,
+                purpose_title="Student Account Password Change",
+                purpose_description="You requested to change your CampusOS student account password. Enter this 4-digit OTP to confirm.",
+                recipient_name=student.get("student_name"),
+                context_label=f"{college.get('college_name') or 'Campus'} · {classroom.get('classroom_name') or 'Classroom'} (PRN: {prn})",
+            ),
+        )
+    except OtpCooldownError as exc:
+        return JSONResponse(status_code=429, content={"success": False, "detail": str(exc), "retry_after": exc.retry_after})
+    except (EmailDeliveryError, OtpValidationError) as exc:
+        return JSONResponse(status_code=502, content={"success": False, "detail": str(exc)})
+
+    return {
+        "success": True,
+        "challenge_id": challenge.challenge_id,
+        "masked_email": challenge.masked_email,
+        "cooldown_seconds": challenge.cooldown_seconds,
+        "expires_in": challenge.expiry_seconds,
+        "message": f"A 4-digit OTP has been sent to your registered email ({challenge.masked_email}).",
+    }
+
+
+@app.post("/api/student/password-otp/resend")
+async def api_resend_student_self_password_otp(request: Request):
+    return await api_request_student_self_password_otp(request=request)
+
+
+@app.post("/api/student/password-change")
+def api_student_self_password_change(
+    request: Request,
+    challenge_id: str = Form(...),
+    otp_code: str = Form(...),
+    new_password: str = Form(...),
+):
+    user, classroom, student = _get_authenticated_student_context(request)
+    if not new_password or len(new_password.strip()) < 6:
+        raise HTTPException(status_code=400, detail="New password must be at least 6 characters long.")
+
+    college_id = int(user["college_id"])
+    classroom_id = int(user["classroom_id"])
+    prn = str(student["prn"])
+    registered_email = normalize_email(student.get("email") or "")
+    subject_key = f"stu_self_pw:{college_id}:{classroom_id}:{prn}"
+
+    try:
+        verify_otp_challenge(
+            challenge_id=challenge_id,
+            purpose=OTP_PURPOSE_STUDENT_SELF_PASSWORD,
+            subject_key=subject_key,
+            target_email=registered_email,
+            otp_code=otp_code,
+        )
+    except (OtpValidationError, OtpAttemptsExceededError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    ok, message = admin_reset_student_password(college_id, classroom_id, prn, new_password.strip())
+    if not ok:
+        raise HTTPException(status_code=400, detail=message)
+
+    try:
+        send_status_notification_sync(
+            to_email=registered_email,
+            subject="CampusOS — Your Password Was Changed",
+            heading="Password Successfully Updated",
+            badge_label="Security Alert",
+            recipient_name=student.get("student_name"),
+            body_paragraphs=[
+                "Your CampusOS student account password was successfully updated after email OTP verification.",
+                "If you did not perform this change, please notify your classroom teacher or administrator immediately.",
+            ],
+            details=[
+                ("College ID", str(college_id)),
+                ("Class ID", str(classroom_id)),
+                ("PRN / Roll No", prn),
+            ],
+        )
+    except EmailDeliveryError:
+        pass
+
+    return {"success": True, "message": "Password updated successfully."}
+
+
+# ---------------------------------------------------------------------------
+# Two-Stage Student Pending Approval Endpoints (Teacher / HOD)
+# ---------------------------------------------------------------------------
+
+@app.get("/api/classroom/{classroom_id}/pending-students")
+def api_list_pending_students(request: Request, classroom_id: int):
+    user, classroom = _require_classroom_manager(request, classroom_id)
+    pending = get_approval_repository().list_pending_students(int(user["college_id"]), int(classroom_id))
+    return {"success": True, "pending_students": pending, "count": len(pending)}
+
+
+@app.get("/api/classroom/{classroom_id}/pending-students/{pending_id}/photo")
+def api_get_pending_student_photo(request: Request, classroom_id: int, pending_id: str):
+    user, _ = _require_classroom_manager(request, classroom_id)
+    repo = get_approval_repository()
+    rec = repo.get_pending_student_by_id(pending_id)
+    if not rec or int(rec.get("college_id") or -1) != int(user["college_id"]) or int(rec.get("class_id") or -1) != int(classroom_id):
+        raise HTTPException(status_code=404, detail="Pending student record not found.")
+
+    raw_bytes = repo.read_photo(rec.get("staged_file_path"))
+    if not raw_bytes:
+        raise HTTPException(status_code=404, detail="Pending student photo not found.")
+    return Response(
+        content=raw_bytes,
+        media_type=_guess_image_media_type(rec.get("image_filename")),
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+@app.post("/api/classroom/{classroom_id}/pending-students/{pending_id}/approve")
+def api_approve_pending_student(request: Request, classroom_id: int, pending_id: str):
+    user, classroom = _require_classroom_manager(request, classroom_id)
+    college_id = int(user["college_id"])
+    repo = get_approval_repository()
+
+    rec = repo.get_pending_student_by_id(pending_id)
+    if not rec or int(rec.get("college_id") or -1) != college_id or int(rec.get("class_id") or -1) != int(classroom_id):
+        raise HTTPException(status_code=404, detail="Pending student registration not found.")
+    if rec.get("status") != APPROVAL_STATUS_PENDING:
+        raise HTTPException(status_code=409, detail=f"This student registration has already been {rec.get('status')}.")
+    if not rec.get("email_verified"):
+        raise HTTPException(status_code=400, detail="Student email has not been verified.")
+
+    dup, dup_msg = student_exists_in_classroom(college_id, classroom_id, rec["email"], rec["prn"])
+    if dup:
+        raise HTTPException(status_code=409, detail=dup_msg)
+
+    photo_bytes = repo.read_photo(rec.get("staged_file_path"))
+    if not photo_bytes:
+        raise HTTPException(status_code=400, detail="Student photo is missing and could not be finalized.")
+
+    reviewer = normalize_email(user.get("email") or user.get("sub") or user.get("name") or "teacher")
+    try:
+        repo.transition_pending_student_status(
+            pending_id=pending_id,
+            college_id=college_id,
+            class_id=int(classroom_id),
+            new_status=APPROVAL_STATUS_APPROVED,
+            reviewed_by=reviewer,
+        )
+    except ApprovalConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+
+    created = finalize_student_invitation(
+        classroom=classroom,
+        student_name=rec["student_name"],
+        student_prn=rec["prn"],
+        email=rec["email"],
+        password_hash=rec["password_hash"],
+        image_filename=rec.get("image_filename") or "student.jpg",
+        image_bytes=photo_bytes,
+    )
+    if not created:
+        # Roll back status transition if active student insertion failed
+        repo.update_pending_student(
+            pending_id,
+            {"status": APPROVAL_STATUS_PENDING, "reviewed_at": None, "reviewed_by": None},
+        )
+        raise HTTPException(status_code=500, detail="Failed to insert approved student into active classroom. Rolled back.")
+
+    repo.remove_photo(rec.get("staged_file_path"))
+    if created.get("img_url"):
+        repo.update_pending_student(pending_id, {"profile_image": created["img_url"], "staged_file_path": None})
+
+    college = get_college_by_id(college_id) or {}
+    email_sent, email_err = _send_student_approval_email(rec, classroom, college)
+    if not email_sent:
+        repo.update_pending_student(pending_id, {"notification_status": "failed", "notification_error": email_err})
+
+    return {
+        "success": True,
+        "message": f"{rec['student_name']} approved and added to {classroom.get('classroom_name')}.",
+        "email_sent": email_sent,
+        "notification_warning": None if email_sent else f"Student approved, but notification email failed: {email_err}",
+    }
+
+
+@app.post("/api/classroom/{classroom_id}/pending-students/{pending_id}/reject")
+def api_reject_pending_student(
+    request: Request,
+    classroom_id: int,
+    pending_id: str,
+    reason: str = Form(""),
+):
+    user, classroom = _require_classroom_manager(request, classroom_id)
+    college_id = int(user["college_id"])
+    repo = get_approval_repository()
+    reviewer = normalize_email(user.get("email") or user.get("sub") or user.get("name") or "teacher")
+
+    try:
+        rec = repo.transition_pending_student_status(
+            pending_id=pending_id,
+            college_id=college_id,
+            class_id=int(classroom_id),
+            new_status=APPROVAL_STATUS_REJECTED,
+            reviewed_by=reviewer,
+            rejection_reason=reason,
+        )
+    except ApprovalNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ApprovalConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+
+    repo.remove_photo(rec.get("staged_file_path"))
+    repo.update_pending_student(pending_id, {"staged_file_path": None})
+
+    college = get_college_by_id(college_id) or {}
+    email_sent, email_err = _send_student_rejection_email(rec, classroom, college, reason)
+    if not email_sent:
+        repo.update_pending_student(pending_id, {"notification_status": "failed", "notification_error": email_err})
+
+    return {
+        "success": True,
+        "message": f"Registration request for {rec['student_name']} rejected.",
+        "email_sent": email_sent,
+        "notification_warning": None if email_sent else f"Request rejected, but notification email failed: {email_err}",
+    }
+
+
+@app.post("/api/classroom/{classroom_id}/pending-students/{pending_id}/notify")
+def api_retry_pending_student_notification(request: Request, classroom_id: int, pending_id: str):
+    user, classroom = _require_classroom_manager(request, classroom_id)
+    college_id = int(user["college_id"])
+    repo = get_approval_repository()
+    rec = repo.get_pending_student_by_id(pending_id)
+    if not rec or int(rec.get("college_id") or -1) != college_id or int(rec.get("class_id") or -1) != int(classroom_id):
+        raise HTTPException(status_code=404, detail="Pending student record not found.")
+
+    college = get_college_by_id(college_id) or {}
+    if rec.get("status") == APPROVAL_STATUS_APPROVED:
+        sent, err = _send_student_approval_email(rec, classroom, college)
+    elif rec.get("status") == APPROVAL_STATUS_REJECTED:
+        sent, err = _send_student_rejection_email(rec, classroom, college, rec.get("rejection_reason"))
+    else:
+        raise HTTPException(status_code=400, detail="Decision notification can only be retried after approval or rejection.")
+
+    if not sent:
+        repo.update_pending_student(pending_id, {"notification_status": "failed", "notification_error": err})
+        raise HTTPException(status_code=502, detail=f"Email delivery failed: {err}")
+
+    repo.update_pending_student(pending_id, {"notification_status": "sent", "notification_error": None})
+    return {"success": True, "message": "Notification email sent."}
+
+
+# ---------------------------------------------------------------------------
+# Two-Stage Teacher Pending Approval Endpoints (HOD Only)
+# ---------------------------------------------------------------------------
+
+@app.get("/api/staff/pending-teachers")
+def api_list_pending_teachers(request: Request):
+    user = require_api_role("hod")(request)
+    pending = get_approval_repository().list_pending_teachers(int(user["college_id"]))
+    return {"success": True, "pending_teachers": pending, "count": len(pending)}
+
+
+@app.get("/api/staff/pending-teachers/{pending_id}/photo")
+def api_get_pending_teacher_photo(request: Request, pending_id: str):
+    user = require_api_role("hod")(request)
+    repo = get_approval_repository()
+    rec = repo.get_pending_teacher_by_id(pending_id)
+    if not rec or int(rec.get("college_id") or -1) != int(user["college_id"]):
+        raise HTTPException(status_code=404, detail="Pending teacher record not found.")
+    raw_bytes = repo.read_photo(rec.get("staged_file_path"))
+    if not raw_bytes:
+        raise HTTPException(status_code=404, detail="Pending teacher photo not found.")
+    return Response(
+        content=raw_bytes,
+        media_type=_guess_image_media_type(rec.get("image_filename")),
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+@app.post("/api/staff/pending-teachers/{pending_id}/approve")
+def api_approve_pending_teacher(request: Request, pending_id: str):
+    user = require_api_role("hod")(request)
+    college_id = int(user["college_id"])
+    repo = get_approval_repository()
+
+    rec = repo.get_pending_teacher_by_id(pending_id)
+    if not rec or int(rec.get("college_id") or -1) != college_id:
+        raise HTTPException(status_code=404, detail="Pending teacher registration not found.")
+    if rec.get("status") != APPROVAL_STATUS_PENDING:
+        raise HTTPException(status_code=409, detail=f"This teacher registration has already been {rec.get('status')}.")
+    if not rec.get("email_verified"):
+        raise HTTPException(status_code=400, detail="Teacher email has not been verified.")
+    if teacher_exists_by_email(rec["email"]):
+        raise HTTPException(status_code=409, detail="A faculty account with this email already exists.")
+
+    reviewer = normalize_email(user.get("email") or user.get("sub") or user.get("name") or "hod")
+    try:
+        repo.transition_pending_teacher_status(
+            pending_id=pending_id,
+            college_id=college_id,
+            new_status=APPROVAL_STATUS_APPROVED,
+            reviewed_by=reviewer,
+        )
+    except ApprovalConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+
+    created = add_teacher_by_invite(
+        college_id=college_id,
+        teacher_name=rec["teacher_name"],
+        email=rec["email"],
+        password=rec["password_hash"],
+        password_is_hashed=True,
+    )
+    if not created:
+        repo.update_pending_teacher(
+            pending_id,
+            {"status": APPROVAL_STATUS_PENDING, "reviewed_at": None, "reviewed_by": None},
+        )
+        raise HTTPException(status_code=500, detail="Failed to activate teacher account. Rolled back.")
+
+    staged_bytes = repo.read_photo(rec.get("staged_file_path"))
+    teacher_id = created.get("id")
+    if staged_bytes and teacher_id:
+        try:
+            from utils import upload_student_image_bytes, supabase as _supabase
+            img_url, _ = upload_student_image_bytes(
+                folder_name="teachers",
+                student_prn=f"teacher_{teacher_id}",
+                file_name=rec.get("image_filename") or "teacher.jpg",
+                file_bytes=staged_bytes,
+            )
+            if img_url:
+                _supabase.table("teachers").update({"img_url": img_url}).eq("id", teacher_id).execute()
+                repo.update_pending_teacher(pending_id, {"profile_image": img_url})
+        except Exception as exc:
+            print("Teacher image upload error (non-fatal):", exc)
+
+    repo.remove_photo(rec.get("staged_file_path"))
+    repo.update_pending_teacher(pending_id, {"staged_file_path": None})
+
+    college = get_college_by_id(college_id) or {}
+    email_sent, email_err = _send_teacher_approval_email(rec, college)
+    if not email_sent:
+        repo.update_pending_teacher(pending_id, {"notification_status": "failed", "notification_error": email_err})
+
+    return {
+        "success": True,
+        "message": f"{rec['teacher_name']} approved as Faculty.",
+        "email_sent": email_sent,
+        "notification_warning": None if email_sent else f"Teacher approved, but notification email failed: {email_err}",
+    }
+
+
+@app.post("/api/staff/pending-teachers/{pending_id}/reject")
+def api_reject_pending_teacher(
+    request: Request,
+    pending_id: str,
+    reason: str = Form(""),
+):
+    user = require_api_role("hod")(request)
+    college_id = int(user["college_id"])
+    repo = get_approval_repository()
+    reviewer = normalize_email(user.get("email") or user.get("sub") or user.get("name") or "hod")
+
+    try:
+        rec = repo.transition_pending_teacher_status(
+            pending_id=pending_id,
+            college_id=college_id,
+            new_status=APPROVAL_STATUS_REJECTED,
+            reviewed_by=reviewer,
+            rejection_reason=reason,
+        )
+    except ApprovalNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ApprovalConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+
+    repo.remove_photo(rec.get("staged_file_path"))
+    repo.update_pending_teacher(pending_id, {"staged_file_path": None})
+
+    college = get_college_by_id(college_id) or {}
+    email_sent, email_err = _send_teacher_rejection_email(rec, college, reason)
+    if not email_sent:
+        repo.update_pending_teacher(pending_id, {"notification_status": "failed", "notification_error": email_err})
+
+    return {
+        "success": True,
+        "message": f"Faculty request for {rec['teacher_name']} rejected.",
+        "email_sent": email_sent,
+        "notification_warning": None if email_sent else f"Request rejected, but notification email failed: {email_err}",
+    }
+
+
+@app.post("/api/staff/pending-teachers/{pending_id}/notify")
+def api_retry_pending_teacher_notification(request: Request, pending_id: str):
+    user = require_api_role("hod")(request)
+    college_id = int(user["college_id"])
+    repo = get_approval_repository()
+    rec = repo.get_pending_teacher_by_id(pending_id)
+    if not rec or int(rec.get("college_id") or -1) != college_id:
+        raise HTTPException(status_code=404, detail="Pending teacher record not found.")
+
+    college = get_college_by_id(college_id) or {}
+    if rec.get("status") == APPROVAL_STATUS_APPROVED:
+        sent, err = _send_teacher_approval_email(rec, college)
+    elif rec.get("status") == APPROVAL_STATUS_REJECTED:
+        sent, err = _send_teacher_rejection_email(rec, college, rec.get("rejection_reason"))
+    else:
+        raise HTTPException(status_code=400, detail="Decision notification can only be retried after approval or rejection.")
+
+    if not sent:
+        repo.update_pending_teacher(pending_id, {"notification_status": "failed", "notification_error": err})
+        raise HTTPException(status_code=502, detail=f"Email delivery failed: {err}")
+
+    repo.update_pending_teacher(pending_id, {"notification_status": "sent", "notification_error": None})
+    return {"success": True, "message": "Notification email sent."}
+
+
+# ---------------------------------------------------------------------------
 # Account Management & Password Change / Reset Endpoints
 # ---------------------------------------------------------------------------
 
@@ -1994,6 +3777,11 @@ def api_change_password(
     return {"success": True, "message": message}
 
 
+def _student_password_reset_subject_key(college_id: int, classroom_id: int, prn: str, user: dict) -> str:
+    actor = normalize_email(user.get("email") or user.get("sub") or "")
+    return f"pwd_reset:{int(college_id)}:{int(classroom_id)}:{str(prn).strip()}:{actor}"
+
+
 @app.post("/api/classroom/{classroom_id}/student/{prn}/edit")
 def api_edit_student(
     request: Request,
@@ -2002,13 +3790,124 @@ def api_edit_student(
     student_name: str = Form(...),
     email: str = Form(...),
 ):
-    user = get_current_user_from_request(request)
-    if not user or user.get("role") not in {"teacher", "hod"} or not user.get("college_id"):
-        raise HTTPException(status_code=403, detail="Unauthorized.")
+    user = require_api_role("teacher")(request)
     ok, message = update_student_record(int(user["college_id"]), classroom_id, prn, student_name, email)
     if not ok:
         raise HTTPException(status_code=400, detail=message)
     return {"success": True, "message": message}
+
+
+@app.post("/api/classroom/{classroom_id}/student/{prn}/password-otp/request")
+async def api_request_student_password_otp(
+    request: Request,
+    classroom_id: int,
+    prn: str,
+):
+    user = require_api_role("teacher")(request)
+    college_id = int(user["college_id"])
+    student = get_student_by_prn_for_teacher(college_id, classroom_id, prn)
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found in your college classroom.")
+
+    student_email = normalize_email(student.get("email") or "")
+    if not student_email or "@" not in student_email:
+        raise HTTPException(status_code=400, detail="Student does not have a valid registered email address.")
+
+    classroom = get_classroom_by_id(classroom_id) or {}
+    college = get_college_by_id(college_id) or {}
+    actor_name = user.get("name") or "Faculty"
+    subject_key = _student_password_reset_subject_key(college_id, classroom_id, prn, user)
+
+    try:
+        challenge = create_otp_challenge(
+            purpose=OTP_PURPOSE_STUDENT_PASSWORD_RESET,
+            target_email=student_email,
+            subject_key=subject_key,
+            user_id=str(student.get("prn") or prn),
+            metadata={
+                "college_id": college_id,
+                "classroom_id": int(classroom_id),
+                "prn": str(prn).strip(),
+                "teacher_email": normalize_email(user.get("email") or user.get("sub") or ""),
+            },
+            force_check_cooldown=True,
+            send_email_fn=lambda code: send_otp_email_sync(
+                to_email=student_email,
+                otp_code=code,
+                purpose_title="Student Password Change Authorization",
+                purpose_description=(
+                    f"{actor_name} requested to change your CampusOS account password for "
+                    f"{classroom.get('classroom_name') or 'your classroom'}."
+                ),
+                recipient_name=student.get("student_name"),
+                context_label=f"{college.get('college_name') or 'Campus'} · PRN: {student.get('prn') or prn}",
+                extra_warning=(
+                    "Share this 4-digit OTP ONLY with your authorized teacher/HOD if you requested or approved this password reset. "
+                    "Do not share it with anyone else."
+                ),
+            ),
+        )
+    except OtpCooldownError as exc:
+        return JSONResponse(
+            status_code=429,
+            content={"success": False, "detail": str(exc), "retry_after": exc.retry_after},
+        )
+    except (EmailDeliveryError, OtpValidationError) as exc:
+        return JSONResponse(status_code=502, content={"success": False, "detail": str(exc)})
+
+    return {
+        "success": True,
+        "challenge_id": challenge.challenge_id,
+        "masked_email": challenge.masked_email,
+        "cooldown_seconds": challenge.cooldown_seconds,
+        "expires_in": challenge.expiry_seconds,
+        "message": f"4-digit OTP sent to student's registered email ({challenge.masked_email}).",
+    }
+
+
+@app.post("/api/classroom/{classroom_id}/student/{prn}/password-otp/resend")
+async def api_resend_student_password_otp(
+    request: Request,
+    classroom_id: int,
+    prn: str,
+):
+    return await api_request_student_password_otp(request=request, classroom_id=classroom_id, prn=prn)
+
+
+@app.post("/api/classroom/{classroom_id}/student/{prn}/password-otp/verify")
+def api_verify_student_password_otp(
+    request: Request,
+    classroom_id: int,
+    prn: str,
+    challenge_id: str = Form(...),
+    otp_code: str = Form(...),
+):
+    user = require_api_role("teacher")(request)
+    college_id = int(user["college_id"])
+    student = get_student_by_prn_for_teacher(college_id, classroom_id, prn)
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found in your college classroom.")
+
+    student_email = normalize_email(student.get("email") or "")
+    subject_key = _student_password_reset_subject_key(college_id, classroom_id, prn, user)
+
+    try:
+        verified = verify_otp_challenge(
+            challenge_id=challenge_id,
+            purpose=OTP_PURPOSE_STUDENT_PASSWORD_RESET,
+            subject_key=subject_key,
+            target_email=student_email,
+            otp_code=otp_code,
+            issue_verified_token=True,
+        )
+    except (OtpValidationError, OtpAttemptsExceededError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    return {
+        "success": True,
+        "reset_token": verified["verified_token"],
+        "message": "Student email OTP verified. You may now set the new password.",
+    }
 
 
 @app.post("/api/classroom/{classroom_id}/student/{prn}/reset-password")
@@ -2017,11 +3916,31 @@ def api_reset_student_password(
     classroom_id: int,
     prn: str,
     new_password: str = Form(...),
+    reset_token: str = Form(""),
 ):
-    user = get_current_user_from_request(request)
-    if not user or user.get("role") not in {"teacher", "hod"} or not user.get("college_id"):
-        raise HTTPException(status_code=403, detail="Unauthorized.")
-    ok, message = admin_reset_student_password(int(user["college_id"]), classroom_id, prn, new_password)
+    user = require_api_role("teacher")(request)
+    college_id = int(user["college_id"])
+    student = get_student_by_prn_for_teacher(college_id, classroom_id, prn)
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found in your college classroom.")
+
+    if not new_password or len(new_password.strip()) < 6:
+        raise HTTPException(status_code=400, detail="New password must be at least 6 characters long.")
+
+    subject_key = _student_password_reset_subject_key(college_id, classroom_id, prn, user)
+    student_email = normalize_email(student.get("email") or "")
+
+    try:
+        consume_verified_authorization_token(
+            verified_token=reset_token,
+            purpose=OTP_PURPOSE_STUDENT_PASSWORD_RESET,
+            subject_key=subject_key,
+            target_email=student_email,
+        )
+    except OtpValidationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+
+    ok, message = admin_reset_student_password(college_id, classroom_id, prn, new_password.strip())
     if not ok:
         raise HTTPException(status_code=400, detail=message)
     return {"success": True, "message": message}
@@ -2029,9 +3948,7 @@ def api_reset_student_password(
 
 @app.delete("/api/classroom/{classroom_id}/student/{prn}")
 def api_delete_student(request: Request, classroom_id: int, prn: str):
-    user = get_current_user_from_request(request)
-    if not user or user.get("role") not in {"teacher", "hod"} or not user.get("college_id"):
-        raise HTTPException(status_code=403, detail="Unauthorized.")
+    user = require_api_role("teacher")(request)
     ok, message = delete_student_record(int(user["college_id"]), classroom_id, prn)
     if not ok:
         raise HTTPException(status_code=400, detail=message)
@@ -2045,9 +3962,7 @@ def api_edit_teacher(
     teacher_name: str = Form(...),
     email: str = Form(...),
 ):
-    user = get_current_user_from_request(request)
-    if not user or user.get("role") != "hod" or not user.get("college_id"):
-        raise HTTPException(status_code=403, detail="Unauthorized: HOD access required.")
+    user = require_api_role("hod")(request)
     ok, message = update_teacher_record(int(user["college_id"]), teacher_id, teacher_name, email)
     if not ok:
         raise HTTPException(status_code=400, detail=message)
@@ -2060,9 +3975,7 @@ def api_reset_teacher_password(
     teacher_id: int,
     new_password: str = Form(...),
 ):
-    user = get_current_user_from_request(request)
-    if not user or user.get("role") != "hod" or not user.get("college_id"):
-        raise HTTPException(status_code=403, detail="Unauthorized: HOD access required.")
+    user = require_api_role("hod")(request)
     ok, message = admin_reset_teacher_password(int(user["college_id"]), teacher_id, new_password)
     if not ok:
         raise HTTPException(status_code=400, detail=message)
@@ -2071,9 +3984,7 @@ def api_reset_teacher_password(
 
 @app.delete("/api/staff/{teacher_id}")
 def api_delete_teacher(request: Request, teacher_id: int):
-    user = get_current_user_from_request(request)
-    if not user or user.get("role") != "hod" or not user.get("college_id"):
-        raise HTTPException(status_code=403, detail="Unauthorized: HOD access required.")
+    user = require_api_role("hod")(request)
     ok, message = delete_teacher_record(int(user["college_id"]), teacher_id)
     if not ok:
         raise HTTPException(status_code=400, detail=message)
