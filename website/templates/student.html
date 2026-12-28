@@ -8,6 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
     <style>
         :root {
             --primary: #2563EB;
@@ -991,66 +994,11 @@
         .sm-info-row { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:12px; }
         .sm-info-row span { color:#64748b; }
     </style>
+    <link rel="stylesheet" href="/static/css/warm-dashboard.css">
 </head>
 <body>
-    <header class="topbar">
-        <div class="topbar-inner">
-            <div class="brand-group">
-                <div class="brand-mark">C</div>
-                <div class="brand-copy">
-                    <strong>CampusOS</strong>
-                    <span>Student intelligence workspace</span>
-                </div>
-            </div>
-
-            <nav class="nav-links" aria-label="Primary">
-                <a class="nav-link active" href="{% if current_role in ['teacher', 'hod'] %}/dashboard{% else %}/student/dashboard{% endif %}">Dashboard</a>
-                {% if current_role not in ['teacher', 'hod'] %}
-                <a class="nav-link" href="#ai-agents">AI Agents</a>
-                {% endif %}
-                <a class="nav-link" href="#attendance">Attendance</a>
-                <a class="nav-link" href="#analytics">Analytics</a>
-                <a class="nav-link" href="#calendar">Calendar</a>
-            </nav>
-
-            <div class="topbar-actions">
-                <label class="searchbox" aria-label="Global search">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <input id="globalSearch" type="search" placeholder="Search campus workspace" />
-                </label>
-                <div class="avatar-group" id="notificationsTrigger" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" style="position: relative;">
-                    <button class="icon-btn" aria-label="Notifications" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></button>
-                    <div class="notification-menu" id="notificationMenu" role="menu">
-                        <div class="profile-menu-header">Notifications</div>
-                        <div class="notification-item">No notifications yet. We’ll add them later.</div>
-                    </div>
-                </div>
-                <div class="avatar-group" id="profileTrigger" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false">
-                    {% set profile_name = viewer_name if current_role in ['teacher', 'hod'] else student_name %}
-                    <div class="avatar" aria-hidden="true">{{ profile_name[0] if profile_name else 'S' }}</div>
-                    <div class="avatar-meta">
-                        <strong>{{ profile_name or student_name or 'Profile' }}</strong>
-                    </div>
-                    <div class="profile-menu" id="profileMenu" role="menu">
-                        <div class="profile-menu-header">{% if current_role in ['teacher', 'hod'] %}Viewer profile{% else %}Student information{% endif %}</div>
-                        {% if current_role in ['teacher', 'hod'] %}
-                        <div class="profile-info-item"><span>Name</span><strong>{{ viewer_name or 'Teacher' }}</strong></div>
-                        <div class="profile-info-item"><span>Role</span><strong>{{ 'Teacher' if viewer_role == 'teacher' else 'HOD' }}</strong></div>
-                        <div class="profile-info-item"><span>College</span><strong>{{ college_name or college_id or 'Campus' }}</strong></div>
-                        <div class="profile-info-item"><span>Viewing</span><strong>{{ student_name or 'Student profile' }}</strong></div>
-                        {% else %}
-                        <div class="profile-info-item"><span>Name</span><strong>{{ student_name }}</strong></div>
-                        <div class="profile-info-item"><span>Email</span><strong>{{ student_email }}</strong></div>
-                        <div class="profile-info-item"><span>PRN</span><strong>{{ student_prn }}</strong></div>
-                        <div class="profile-info-item"><span>College ID</span><strong>{{ college_id }}</strong></div>
-                        <div class="profile-info-item"><span>Classroom</span><strong>{{ classroom_name }}</strong></div>
-                        {% endif %}
-                        <a class="logout-btn" href="/">Logout</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
+    {% set topbar_variant = 'student' %}
+    {% include "partials/_topbar.html" %}
 
     <main class="page-shell">
         <section class="hero-card" id="dashboard" aria-labelledby="hero-heading">
@@ -1534,7 +1482,7 @@
 
                 <div class="sm-tab-panel" id="smTabDanger">
                     <div class="sm-notice error">Removing this student deletes their classroom record permanently.</div>
-                    <button type="button" onclick="handleStudentDelete()" style="padding:10px 14px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:9px;cursor:pointer;font-weight:700;">Delete Student</button>
+                    <button type="button" onclick="handleStudentDelete()" style="padding:10px 14px;border:1px solid rgba(220,38,38,0.28);background:rgba(220,38,38,0.10);color:#b91c1c;border-radius:9px;cursor:pointer;font-weight:700;">Delete Student</button>
                 </div>
             </div>
         </div>
@@ -1542,13 +1490,13 @@
         <div class="sm-modal-overlay" id="studentSelfProfileModal" role="dialog" aria-modal="true" aria-labelledby="selfProfileModalTitle">
             <div class="sm-modal-card">
                 <button class="sm-modal-close" type="button" onclick="closeSelfProfileModal()" aria-label="Close">×</button>
-                <h2 id="selfProfileModalTitle" style="margin:0 0 4px;font-size:1.15rem;color:#0f172a;">My Profile &amp; Security</h2>
+                <h2 id="selfProfileModalTitle" style="margin:0 0 4px;font-size:1.15rem;color:#172033;">My Profile &amp; Security</h2>
                 <p style="margin:0;color:#64748b;font-size:12px;">Review your institution identifiers, update permitted details, or change your password with email OTP.</p>
 
                 <div class="sm-profile-header">
                     {% if student_image %}<img id="selfHeaderImg" src="{{ student_image }}" alt="{{ student_name }}">{% endif %}
                     <div>
-                        <strong id="selfHeaderName" style="display:block;font-size:0.98rem;color:#0f172a;">{{ student_name }}</strong>
+                        <strong id="selfHeaderName" style="display:block;font-size:0.98rem;color:#172033;">{{ student_name }}</strong>
                         <span id="selfHeaderSub" style="font-size:0.82rem;color:#64748b;">PRN: {{ student_prn }} · {{ student_email or 'No email' }}</span>
                     </div>
                 </div>
@@ -1569,19 +1517,19 @@
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                             <div class="sm-field">
                                 <label for="selfRoPrn">PRN / Roll No (Read-only)</label>
-                                <input type="text" id="selfRoPrn" value="{{ student_prn }}" readonly style="background:#f1f5f9;color:#475569;cursor:not-allowed;" />
+                                <input type="text" id="selfRoPrn" value="{{ student_prn }}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed;" />
                             </div>
                             <div class="sm-field">
                                 <label for="selfRoEmail">Registered Email (Read-only)</label>
-                                <input type="email" id="selfRoEmail" value="{{ student_email }}" readonly style="background:#f1f5f9;color:#475569;cursor:not-allowed;" />
+                                <input type="email" id="selfRoEmail" value="{{ student_email }}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed;" />
                             </div>
                             <div class="sm-field">
                                 <label for="selfRoCollegeId">College ID (Read-only)</label>
-                                <input type="text" id="selfRoCollegeId" value="{{ college_id }}" readonly style="background:#f1f5f9;color:#475569;cursor:not-allowed;" />
+                                <input type="text" id="selfRoCollegeId" value="{{ college_id }}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed;" />
                             </div>
                             <div class="sm-field">
                                 <label for="selfRoClassId">Class ID (Read-only)</label>
-                                <input type="text" id="selfRoClassId" value="{{ classroom_id }}" readonly style="background:#f1f5f9;color:#475569;cursor:not-allowed;" />
+                                <input type="text" id="selfRoClassId" value="{{ classroom_id }}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed;" />
                             </div>
                         </div>
                         <div class="sm-info-row"><span>Classroom</span><strong id="selfRoClassroomName">{{ classroom_name }}</strong></div>
@@ -1621,20 +1569,10 @@
             </div>
         </div>
         {% endif %}
-
-        <footer class="campusos-footer">
-            <div class="campusos-footer-inner">
-                <span class="campusos-footer-brand">CampusOS</span>
-                <div class="campusos-footer-links">
-                    <a href="#">Privacy Policy</a>
-                    <a href="#">Terms</a>
-                    <a href="#">Help Center</a>
-                    <a href="#">Support</a>
-                </div>
-                <span>© 2026 CampusOS</span>
-            </div>
-        </footer>
     </main>
+
+    {% include "partials/_footer.html" %}
+    <script src="/static/js/ui.js"></script>
 
     <button id="chatbot-toggle" aria-label="Open assistant"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
 
@@ -1693,9 +1631,9 @@
                 data: {
                     labels: current.labels,
                     datasets: [
-                        { label: "Present", data: current.present, backgroundColor: "#22c55e", borderRadius: 6, borderSkipped: false },
-                        { label: "Absent", data: current.absent, backgroundColor: "#ef4444", borderRadius: 6, borderSkipped: false },
-                        { label: "Pending", data: current.pending, backgroundColor: "#f59e0b", borderRadius: 6, borderSkipped: false }
+                        { label: "Present", data: current.present, backgroundColor: "#16A34A", borderRadius: 6, borderSkipped: false },
+                        { label: "Absent", data: current.absent, backgroundColor: "#DC2626", borderRadius: 6, borderSkipped: false },
+                        { label: "Pending", data: current.pending, backgroundColor: "#D97706", borderRadius: 6, borderSkipped: false }
                     ]
                 },
                 options: {
@@ -1732,7 +1670,7 @@
             type: "line",
             data: {
                 labels: {{ month_labels | default([]) | tojson }},
-                datasets: [{ label: "Attendance %", data: {{ month_values | default([]) | tojson }}, borderWidth: 3, fill: false }]
+                datasets: [{ label: "Attendance %", data: {{ month_values | default([]) | tojson }}, borderColor: "#3867F4", backgroundColor: "rgba(56, 103, 244, 0.14)", borderWidth: 3, tension: 0.3, fill: true }]
             },
             options: { responsive: true, maintainAspectRatio: false }
         });
@@ -1741,7 +1679,7 @@
             type: "doughnut",
             data: {
                 labels: ["Present", "Absent", "Pending"],
-                datasets: [{ data: [{{ present_count }}, {{ absent_count }}, {{ pending_count }}] }]
+                datasets: [{ data: [{{ present_count }}, {{ absent_count }}, {{ pending_count }}], backgroundColor: ["#16A34A", "#DC2626", "#D97706"] }]
             },
             options: { responsive: true, maintainAspectRatio: false }
         });
@@ -1750,7 +1688,7 @@
             type: "bar",
             data: {
                 labels: ["You", "Class Avg"],
-                datasets: [{ data: [{{ attendance_percent }}, {{ class_average_percent }}] }]
+                datasets: [{ label: "Attendance %", data: [{{ attendance_percent }}, {{ class_average_percent }}], backgroundColor: ["#3867F4", "#94A3B8"], borderRadius: 6 }]
             },
             options: { responsive: true, maintainAspectRatio: false }
         });
@@ -1794,54 +1732,7 @@
             btn.parentNode.appendChild(saveBtn);
         }
 
-        const profileTrigger = document.getElementById("profileTrigger");
-        const profileMenu = document.getElementById("profileMenu");
-        const notificationsTrigger = document.getElementById("notificationsTrigger");
-        const notificationMenu = document.getElementById("notificationMenu");
-
-        if (profileTrigger && profileMenu) {
-            profileTrigger.addEventListener("click", function (event) {
-                event.stopPropagation();
-                const isOpen = profileMenu.classList.contains("open");
-                profileMenu.classList.toggle("open", !isOpen);
-                if (notificationMenu) notificationMenu.classList.remove("open");
-                profileTrigger.setAttribute("aria-expanded", String(!isOpen));
-            });
-
-            profileTrigger.addEventListener("keydown", function (event) {
-                if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    profileTrigger.click();
-                }
-            });
-
-            document.addEventListener("click", function () {
-                profileMenu.classList.remove("open");
-                profileTrigger.setAttribute("aria-expanded", "false");
-            });
-        }
-
-        if (notificationsTrigger && notificationMenu) {
-            notificationsTrigger.addEventListener("click", function (event) {
-                event.stopPropagation();
-                const isOpen = notificationMenu.classList.contains("open");
-                notificationMenu.classList.toggle("open", !isOpen);
-                if (profileMenu) profileMenu.classList.remove("open");
-                notificationsTrigger.setAttribute("aria-expanded", String(!isOpen));
-            });
-
-            notificationsTrigger.addEventListener("keydown", function (event) {
-                if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    notificationsTrigger.click();
-                }
-            });
-
-            document.addEventListener("click", function () {
-                notificationMenu.classList.remove("open");
-                notificationsTrigger.setAttribute("aria-expanded", "false");
-            });
-        }
+        // Topbar profile & notification dropdowns are handled globally in /static/js/ui.js
 
         const searchInput = document.getElementById("attendanceSearch");
         const statusFilter = document.getElementById("attendanceStatusFilter");
