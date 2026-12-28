@@ -947,6 +947,194 @@ def add_teacher_by_invite(college_id: int, teacher_name: str, email: str, passwo
         print("Error adding teacher by invite:", e)
         return None
 
+
+def change_user_password(user: dict, current_password: str, new_password: str) -> tuple[bool, str]:
+    """Verify current bcrypt password and update password for student, teacher, or HOD."""
+    role = (user.get("role") or "").lower()
+    college_id = user.get("college_id")
+    email = (user.get("email") or "").strip()
+
+    if not current_password or not new_password or len(new_password) < 6:
+        return False, "New password must be at least 6 characters long."
+
+    try:
+        if role == "student":
+            classroom_id = user.get("classroom_id")
+            prn = str(user.get("prn") or "").strip()
+            classroom = get_classroom_by_id(int(classroom_id))
+            if not classroom or classroom["college_id"] != int(college_id):
+                return False, "Student classroom not found."
+            table = classroom["classroom_table"]
+            if not is_valid_table_name(table):
+                return False, "Invalid classroom table."
+            res = (
+                supabase.table(table)
+                .select("id, password")
+                .eq("college_id", int(college_id))
+                .eq("classroom_id", int(classroom_id))
+                .eq("prn", prn)
+                .limit(1)
+                .execute()
+            )
+            if not res.data:
+                return False, "Student account not found."
+            if not check_password(current_password, res.data[0]["password"]):
+                return False, "Current password is incorrect."
+            supabase.table(table).update({"password": encrypt_password(new_password)}).eq("id", res.data[0]["id"]).execute()
+            return True, "Password updated successfully."
+
+        if role == "teacher":
+            res = (
+                supabase.table("teachers")
+                .select("id, password")
+                .eq("college_id", int(college_id))
+                .eq("email", email)
+                .limit(1)
+                .execute()
+            )
+            if not res.data:
+                return False, "Teacher account not found."
+            if not check_password(current_password, res.data[0]["password"]):
+                return False, "Current password is incorrect."
+            supabase.table("teachers").update({"password": encrypt_password(new_password)}).eq("id", res.data[0]["id"]).execute()
+            return True, "Password updated successfully."
+
+        if role == "hod":
+            res = (
+                supabase.table("colleges")
+                .select("id, password")
+                .eq("id", int(college_id))
+                .eq("creator_email", email)
+                .limit(1)
+                .execute()
+            )
+            if not res.data:
+                return False, "HOD account not found."
+            if not check_password(current_password, res.data[0]["password"]):
+                return False, "Current password is incorrect."
+            supabase.table("colleges").update({"password": encrypt_password(new_password)}).eq("id", res.data[0]["id"]).execute()
+            return True, "Password updated successfully."
+
+        return False, "Unsupported account role."
+    except Exception as e:
+        print("Error changing password:", e)
+        return False, "Unable to update password right now."
+
+
+def update_student_record(college_id: int, classroom_id: int, prn: str, student_name: str, email: str) -> tuple[bool, str]:
+    try:
+        classroom = get_classroom_by_id(classroom_id)
+        if not classroom or classroom["college_id"] != int(college_id):
+            return False, "Classroom not found."
+        table = classroom["classroom_table"]
+        if not is_valid_table_name(table):
+            return False, "Invalid classroom table."
+        res = (
+            supabase.table(table)
+            .update({"student_name": student_name.strip(), "email": email.strip()})
+            .eq("college_id", int(college_id))
+            .eq("classroom_id", int(classroom_id))
+            .eq("prn", prn.strip())
+            .execute()
+        )
+        return (True, "Student updated.") if res.data else (False, "Student not found.")
+    except Exception as e:
+        print("Error updating student:", e)
+        return False, "Failed to update student."
+
+
+def admin_reset_student_password(college_id: int, classroom_id: int, prn: str, new_password: str) -> tuple[bool, str]:
+    if not new_password or len(new_password) < 6:
+        return False, "New password must be at least 6 characters long."
+    try:
+        classroom = get_classroom_by_id(classroom_id)
+        if not classroom or classroom["college_id"] != int(college_id):
+            return False, "Classroom not found."
+        table = classroom["classroom_table"]
+        if not is_valid_table_name(table):
+            return False, "Invalid classroom table."
+        res = (
+            supabase.table(table)
+            .update({"password": encrypt_password(new_password)})
+            .eq("college_id", int(college_id))
+            .eq("classroom_id", int(classroom_id))
+            .eq("prn", prn.strip())
+            .execute()
+        )
+        return (True, "Student password reset.") if res.data else (False, "Student not found.")
+    except Exception as e:
+        print("Error resetting student password:", e)
+        return False, "Failed to reset student password."
+
+
+def delete_student_record(college_id: int, classroom_id: int, prn: str) -> tuple[bool, str]:
+    try:
+        classroom = get_classroom_by_id(classroom_id)
+        if not classroom or classroom["college_id"] != int(college_id):
+            return False, "Classroom not found."
+        table = classroom["classroom_table"]
+        if not is_valid_table_name(table):
+            return False, "Invalid classroom table."
+        res = (
+            supabase.table(table)
+            .delete()
+            .eq("college_id", int(college_id))
+            .eq("classroom_id", int(classroom_id))
+            .eq("prn", prn.strip())
+            .execute()
+        )
+        return (True, "Student removed.") if res.data else (False, "Student not found.")
+    except Exception as e:
+        print("Error deleting student:", e)
+        return False, "Failed to remove student."
+
+
+def update_teacher_record(college_id: int, teacher_id: int, teacher_name: str, email: str) -> tuple[bool, str]:
+    try:
+        res = (
+            supabase.table("teachers")
+            .update({"teacher_name": teacher_name.strip(), "email": email.strip()})
+            .eq("college_id", int(college_id))
+            .eq("id", int(teacher_id))
+            .execute()
+        )
+        return (True, "Teacher updated.") if res.data else (False, "Teacher not found.")
+    except Exception as e:
+        print("Error updating teacher:", e)
+        return False, "Failed to update teacher."
+
+
+def admin_reset_teacher_password(college_id: int, teacher_id: int, new_password: str) -> tuple[bool, str]:
+    if not new_password or len(new_password) < 6:
+        return False, "New password must be at least 6 characters long."
+    try:
+        res = (
+            supabase.table("teachers")
+            .update({"password": encrypt_password(new_password)})
+            .eq("college_id", int(college_id))
+            .eq("id", int(teacher_id))
+            .execute()
+        )
+        return (True, "Teacher password reset.") if res.data else (False, "Teacher not found.")
+    except Exception as e:
+        print("Error resetting teacher password:", e)
+        return False, "Failed to reset teacher password."
+
+
+def delete_teacher_record(college_id: int, teacher_id: int) -> tuple[bool, str]:
+    try:
+        res = (
+            supabase.table("teachers")
+            .delete()
+            .eq("college_id", int(college_id))
+            .eq("id", int(teacher_id))
+            .execute()
+        )
+        return (True, "Teacher removed.") if res.data else (False, "Teacher not found.")
+    except Exception as e:
+        print("Error deleting teacher:", e)
+        return False, "Failed to remove teacher."
+
 def _get_embedding_model():
     import sys
 
