@@ -1093,7 +1093,7 @@
 
         {% if current_role not in ['teacher', 'hod'] %}
         <section class="workspace-grid" id="ai-agents" aria-label="AI workspace">
-            <a class="workspace-card workspace-card-link" href="/agent/study/?role=student&return_to={{ request.url.path | default('/student') }}&name={{ student_name | urlencode }}&email={{ email | urlencode }}&prn={{ prn }}">
+            <a class="workspace-card workspace-card-link" href="/agent/study/?role=student&return_to={{ request.url.path | default('/student') }}&name={{ student_name | urlencode }}&email={{ student_email | default('') | urlencode }}&prn={{ student_prn | default('') | urlencode }}">
                 <div class="eyebrow">Learning Agent</div>
                 <h4>Continue smarter</h4>
                 <ul>
@@ -1103,7 +1103,7 @@
                     <li>• Recent Conversations</li>
                 </ul>
             </a>
-            <a class="workspace-card workspace-card-link" href="/agent/career/?role=student&return_to={{ request.url.path | default('/student') }}&name={{ student_name | urlencode }}&email={{ email | urlencode }}&prn={{ prn }}">
+            <a class="workspace-card workspace-card-link" href="/agent/career/?role=student&return_to={{ request.url.path | default('/student') }}&name={{ student_name | urlencode }}&email={{ student_email | default('') | urlencode }}&prn={{ student_prn | default('') | urlencode }}">
                 <div class="eyebrow">Career Agent</div>
                 <h4>Shape your next move</h4>
                 <ul>
@@ -1113,7 +1113,7 @@
                     <li>• Career Roadmap</li>
                 </ul>
             </a>
-            <a class="workspace-card workspace-card-link" href="/agent/attendance/?role=student&return_to={{ request.url.path | default('/student') }}&name={{ student_name | urlencode }}&email={{ email | urlencode }}&college_id={{ college_id }}&classroom_id={{ classroom_id }}&prn={{ prn }}">
+            <a class="workspace-card workspace-card-link" href="/agent/attendance/?role=student&return_to={{ request.url.path | default('/student') }}&name={{ student_name | urlencode }}&email={{ student_email | default('') | urlencode }}&college_id={{ college_id }}&classroom_id={{ classroom_id }}&prn={{ student_prn | default('') | urlencode }}">
                 <div class="eyebrow">Attendance Agent</div>
                 <h4>Stay safe and proactive</h4>
                 <ul>
@@ -1391,6 +1391,40 @@
                 </div>
             </article>
         </section>
+
+        {% if viewer_role in ['teacher', 'hod'] %}
+        <section class="panel" style="margin-top:20px;">
+            <h3 style="margin:0 0 12px; font-size:1rem; color:#111827;">Manage Student Account (Faculty / HOD)</h3>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px;">
+                <form onsubmit="return handleStudentEdit(event)" style="display:flex; flex-direction:column; gap:8px;">
+                    <strong style="font-size:0.82rem; color:#4b5563;">Edit Student Info</strong>
+                    <input type="text" id="sm-name" value="{{ student_name }}" required style="padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;" />
+                    <input type="email" id="sm-email" value="{{ student_email | default('') }}" required style="padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;" />
+                    <button type="submit" style="padding:8px 14px; border:none; background:#3867f4; color:#fff; border-radius:8px; cursor:pointer; font-weight:600;">Save Changes</button>
+                </form>
+                <form onsubmit="return handleStudentResetPw(event)" style="display:flex; flex-direction:column; gap:8px;">
+                    <strong style="font-size:0.82rem; color:#4b5563;">Reset Student Password</strong>
+                    <input type="password" id="sm-new-pw" minlength="6" placeholder="New password (min 6 chars)" required style="padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;" />
+                    <button type="submit" style="padding:8px 14px; border:1px solid #d1d5db; background:#f8fafc; color:#1f2937; border-radius:8px; cursor:pointer; font-weight:600;">Reset Password</button>
+                </form>
+                <div style="display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+                    <strong style="font-size:0.82rem; color:#b91c1c;">Danger Zone</strong>
+                    <span id="sm-status" style="font-size:0.82rem; color:#4b5563;">Remove this student from the classroom roster.</span>
+                    <button type="button" onclick="handleStudentDelete()" style="padding:8px 14px; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; border-radius:8px; cursor:pointer; font-weight:600;">Delete Student</button>
+                </div>
+            </div>
+        </section>
+        {% elif current_role == 'student' %}
+        <section class="panel" style="margin-top:20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+            <strong style="font-size:0.9rem; color:#111827;">Account Security — Change Password</strong>
+            <form onsubmit="return handleStudentSelfPw(event)" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                <input type="password" id="self-cur-pw" placeholder="Current password" required style="padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;" />
+                <input type="password" id="self-new-pw" minlength="6" placeholder="New password (min 6)" required style="padding:8px 10px; border:1px solid #d1d5db; border-radius:8px;" />
+                <button type="submit" style="padding:8px 14px; border:none; background:#3867f4; color:#fff; border-radius:8px; cursor:pointer; font-weight:600;">Update</button>
+                <span id="self-pw-status" style="font-size:0.82rem;"></span>
+            </form>
+        </section>
+        {% endif %}
 
         <footer class="campusos-footer">
             <div class="campusos-footer-inner">
@@ -1776,5 +1810,62 @@
             updateReveals();
         })();
     </script>
+    {% if viewer_role in ['teacher', 'hod'] %}
+    <script>
+        const _smClassId = {{ classroom_id | default('') | tojson }};
+        const _smPrn = {{ student_prn | default('') | tojson }};
+        async function handleStudentEdit(e) {
+            e.preventDefault();
+            const st = document.getElementById("sm-status");
+            const fd = new FormData();
+            fd.append("student_name", document.getElementById("sm-name").value);
+            fd.append("email", document.getElementById("sm-email").value);
+            const res = await fetch(`/api/classroom/${encodeURIComponent(_smClassId)}/student/${encodeURIComponent(_smPrn)}/edit`, { method: "POST", body: fd });
+            const data = await res.json();
+            st.style.color = res.ok && data.success ? "#15803d" : "#b91c1c";
+            st.textContent = data.message || data.detail || "Done";
+            if (res.ok && data.success) setTimeout(() => location.reload(), 600);
+            return false;
+        }
+        async function handleStudentResetPw(e) {
+            e.preventDefault();
+            const st = document.getElementById("sm-status");
+            const fd = new FormData();
+            fd.append("new_password", document.getElementById("sm-new-pw").value);
+            const res = await fetch(`/api/classroom/${encodeURIComponent(_smClassId)}/student/${encodeURIComponent(_smPrn)}/reset-password`, { method: "POST", body: fd });
+            const data = await res.json();
+            st.style.color = res.ok && data.success ? "#15803d" : "#b91c1c";
+            st.textContent = data.message || data.detail || "Done";
+            if (res.ok && data.success) document.getElementById("sm-new-pw").value = "";
+            return false;
+        }
+        async function handleStudentDelete() {
+            if (!confirm("Delete this student from the classroom?")) return;
+            const res = await fetch(`/api/classroom/${encodeURIComponent(_smClassId)}/student/${encodeURIComponent(_smPrn)}`, { method: "DELETE" });
+            const data = await res.json();
+            if (res.ok && data.success) { window.location.href = `/classroom/${encodeURIComponent(_smClassId)}`; }
+            else { document.getElementById("sm-status").textContent = data.detail || "Delete failed."; }
+        }
+    </script>
+    {% elif current_role == 'student' %}
+    <script>
+        async function handleStudentSelfPw(e) {
+            e.preventDefault();
+            const st = document.getElementById("self-pw-status");
+            const fd = new FormData();
+            fd.append("current_password", document.getElementById("self-cur-pw").value);
+            fd.append("new_password", document.getElementById("self-new-pw").value);
+            const res = await fetch("/api/account/change-password", { method: "POST", body: fd });
+            const data = await res.json();
+            st.style.color = res.ok && data.success ? "#15803d" : "#b91c1c";
+            st.textContent = data.message || data.detail || "Done";
+            if (res.ok && data.success) {
+                document.getElementById("self-cur-pw").value = "";
+                document.getElementById("self-new-pw").value = "";
+            }
+            return false;
+        }
+    </script>
+    {% endif %}
 </body>
 </html>
