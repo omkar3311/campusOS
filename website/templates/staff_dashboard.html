@@ -126,6 +126,48 @@
             </div>
         </section>
 
+        <section class="section" id="pending-teacher-approvals">
+            <div class="directory" style="padding:20px;">
+                <div class="section-heading" style="margin-bottom:12px;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <h2>Pending Teacher Approvals</h2>
+                        <span id="staffPendingCountBadge" style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 9px;border-radius:999px;background:#eef2ff;color:#3867f4;font-size:12px;font-weight:800;">{{ pending_teacher_count | default(0) }}</span>
+                    </div>
+                    <p>Review email-verified faculty invitations awaiting HOD approval.</p>
+                </div>
+                <div id="staffPendingAlert" class="message" style="display:none;margin:0 0 12px 0;"></div>
+                <div class="faculty-grid" id="staffPendingGrid" style="padding:0;">
+                    {% for req in pending_teachers %}
+                    <article class="faculty-card" id="staff-pending-teacher-{{ req.id }}">
+                        <div class="faculty-top">
+                            <div class="faculty-avatar">{{ req.teacher_name[:1] | upper }}</div>
+                            <div class="faculty-info">
+                                <h3>{{ req.teacher_name | title }}</h3>
+                                <p>{{ req.email }}</p>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+                            <span class="role-badge" style="margin-top:0;background:#ecfdf5;color:#15803d;">EMAIL VERIFIED</span>
+                            <span class="role-badge" style="margin-top:0;background:#fff7ed;color:#c2410c;">PENDING</span>
+                        </div>
+                        <div class="faculty-meta">
+                            <span>Submitted: {{ req.created_at[:10] if req.created_at else 'Recently' }}</span>
+                            <button class="view-button" type="button"
+                                data-id="{{ req.id }}"
+                                data-name="{{ req.teacher_name }}"
+                                data-email="{{ req.email }}"
+                                data-college-id="{{ req.college_id }}"
+                                data-photo="{{ req.profile_image or '' }}"
+                                data-created="{{ req.created_at[:19] | replace('T', ' ') if req.created_at else 'Recently' }}"
+                                onclick="openStaffPendingModal(this)">Review →</button>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+                <div class="empty-box" id="staffPendingEmpty" {% if pending_teachers %}hidden{% endif %}>No pending teacher approvals right now.</div>
+            </div>
+        </section>
+
         <section class="section content-grid">
             <section class="directory" id="directory">
                 <div class="directory-header"><div class="section-heading"><div><h2>Faculty directory</h2><p id="directoryResult">Browse your faculty records.</p></div><button class="secondary-btn" type="button" data-open-modal="inviteModal">+ Invite</button></div>
@@ -166,8 +208,9 @@
         <footer class="footer"><span class="footer-brand">CampusOS</span><div class="footer-links"><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#help">Support</a></div><span>© 2026 CampusOS</span></footer>
     </main>
 
-    <div class="modal-backdrop" id="inviteModal" aria-hidden="true"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><div class="modal-head"><div><h2 id="inviteTitle">Invite a teacher</h2><p>Share secure access to your CampusOS faculty workspace.</p></div><button class="close-modal" type="button" data-close-modal aria-label="Close">×</button></div><div class="invite-body"><div><span class="invite-label">Teacher join link</span><div class="invite-url" id="teacherInviteLink">{{ teacher_invite_link }}</div><div class="invite-actions"><button class="small-btn accent" type="button" onclick="copyTeacherInviteLink()">Copy link</button><button class="small-btn" type="button" id="generateLink">Generate new link</button></div></div><div><div class="qr" style="padding:8px;background:#fff;"><img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data={{ teacher_invite_link | urlencode }}" alt="Teacher invite QR code" style="width:100%;height:auto;border-radius:6px;display:block;"></div><button class="small-btn" id="downloadQR" type="button" style="width:100%;margin-top:8px">Download QR</button></div></div><div class="share-row"><button class="small-btn" id="emailInvite" type="button">Email</button><button class="small-btn" id="whatsAppInvite" type="button">WhatsApp</button><button class="small-btn" type="button" onclick="copyTeacherInviteLink()">Copy invitation</button></div><div class="modal-footer"><button class="secondary-btn" type="button" data-close-modal>Close</button></div></section></div>
+    <div class="modal-backdrop" id="inviteModal" aria-hidden="true"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><div class="modal-head"><div><h2 id="inviteTitle">Invite a teacher</h2><p>Share secure access or send an email-verified invitation to your faculty workspace.</p></div><button class="close-modal" type="button" data-close-modal aria-label="Close">×</button></div><form id="directedTeacherInviteForm" style="margin-top:16px;padding:14px;border:1px solid #e6e9f2;border-radius:12px;background:#f9fbff;"><span class="invite-label">Send Email-Bound Invitation (Recommended)</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><input type="text" id="inviteTeacherName" placeholder="Faculty Name (optional)" style="height:36px;padding:0 10px;border:1px solid #dce1ec;border-radius:8px;font-size:12px;"><input type="email" id="inviteTeacherEmail" placeholder="faculty@college.edu" required style="height:36px;padding:0 10px;border:1px solid #dce1ec;border-radius:8px;font-size:12px;"></div><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;"><span id="directedInviteStatus" style="font-size:12px;color:#536078;"></span><button class="small-btn accent" type="submit" id="sendDirectedInviteBtn">Send Invite Email</button></div></form><div class="invite-body"><div><span class="invite-label">Teacher join link</span><div class="invite-url" id="teacherInviteLink">{{ teacher_invite_link }}</div><div class="invite-actions"><button class="small-btn accent" type="button" onclick="copyTeacherInviteLink()">Copy link</button><button class="small-btn" type="button" id="generateLink">Reset to general link</button></div></div><div><div class="qr" style="padding:8px;background:#fff;"><img id="teacherInviteQrImg" src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data={{ teacher_invite_link | urlencode }}" alt="Teacher invite QR code" style="width:100%;height:auto;border-radius:6px;display:block;"></div><button class="small-btn" id="downloadQR" type="button" style="width:100%;margin-top:8px">Download QR</button></div></div><div class="share-row"><button class="small-btn" id="emailInvite" type="button">Email</button><button class="small-btn" id="whatsAppInvite" type="button">WhatsApp</button><button class="small-btn" type="button" onclick="copyTeacherInviteLink()">Copy invitation</button></div><div class="modal-footer"><button class="secondary-btn" type="button" data-close-modal>Close</button></div></section></div>
     <div class="modal-backdrop" id="detailModal" aria-hidden="true"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>Faculty profile</h2><p>Directory record preview</p></div><button class="close-modal" type="button" data-close-modal aria-label="Close">×</button></div><div id="profileDetail" style="margin-top:20px"></div><div class="modal-footer"><button class="secondary-btn" type="button" data-close-modal>Close</button></div></section></div>
+    <div class="modal-backdrop" id="staffPendingReviewModal" aria-hidden="true"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="spTitle"><div class="modal-head"><div><h2 id="spTitle">Review Pending Faculty</h2><p>Approve or reject this email-verified faculty registration.</p></div><button class="close-modal" type="button" data-close-modal aria-label="Close">×</button></div><div style="margin-top:16px;"><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;"><img id="spPhoto" src="" alt="Applicant photo" style="display:none;width:68px;height:68px;border-radius:12px;object-fit:cover;border:2px solid #dbe4ff;"><div><strong id="spName" style="display:block;font-size:15px;"></strong><span id="spEmail" style="font-size:12px;color:#6b7280;"></span><span id="spCreated" style="display:block;font-size:11px;color:#9ca3af;margin-top:2px;"></span></div></div><input type="text" id="spRejectReason" maxlength="300" placeholder="Optional rejection reason" style="width:100%;height:38px;padding:0 12px;border:1px solid #e1e5ec;border-radius:9px;font-size:12px;margin-bottom:10px;"><div id="spStatus" style="display:none;padding:9px 11px;border-radius:9px;font-size:12px;font-weight:600;margin-bottom:10px;"></div><div style="display:flex;justify-content:space-between;gap:10px;"><button type="button" class="small-btn" id="spRejectBtn" onclick="rejectStaffPending()" style="color:#b91c1c;border-color:#fecaca;background:#fef2f2;">Reject</button><button type="button" class="primary-btn" id="spApproveBtn" onclick="approveStaffPending()">Approve Faculty</button></div></div></section></div>
 
     <button id="chatbot-toggle" type="button" aria-label="Open CampusOS assistant"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
     <div id="chatbot-container"><div id="chatbot-header"><span>Ask about CampusOS</span><button id="chatbot-close" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div><div id="chatbot-messages"></div><div id="chatbot-input-area"><input type="text" id="chatbot-input" placeholder="Ask something..."><button id="chatbot-send" type="button">Send</button></div></div>
@@ -183,7 +226,47 @@
         document.addEventListener("click",function(e){if(!e.target.closest(".drop-wrap"))closeMenus();}); document.getElementById("markRead").onclick=function(){document.querySelectorAll(".unread").forEach(function(el){el.remove();});document.querySelector(".notification-dot").style.display="none";showToast("All notifications marked as read");};
         const modals=document.querySelectorAll(".modal-backdrop"); function openModal(id){const modal=document.getElementById(id);modal.classList.add("open");modal.setAttribute("aria-hidden","false");} function closeModal(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}
         document.querySelectorAll("[data-open-modal]").forEach(function(button){button.onclick=function(){openModal(button.dataset.openModal);};}); document.querySelectorAll("[data-close-modal]").forEach(function(button){button.onclick=function(){closeModal(button.closest(".modal-backdrop"));};}); modals.forEach(function(modal){modal.addEventListener("click",function(e){if(e.target===modal)closeModal(modal);});}); document.addEventListener("keydown",function(e){if(e.key==="Escape")modals.forEach(closeModal);});
-        document.getElementById("generateLink").onclick=function(){showToast("The current invite link remains active. Generate links from the existing server workflow.");};
+        const _defaultTeacherInviteLink = {{ teacher_invite_link | tojson }};
+        document.getElementById("generateLink").onclick=function(){
+            document.getElementById("teacherInviteLink").innerText = _defaultTeacherInviteLink;
+            document.getElementById("teacherInviteQrImg").src = "https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=" + encodeURIComponent(_defaultTeacherInviteLink);
+            showToast("Reset to general teacher invite link.");
+        };
+        document.getElementById("directedTeacherInviteForm")?.addEventListener("submit", async function(e){
+            e.preventDefault();
+            const btn = document.getElementById("sendDirectedInviteBtn");
+            const st = document.getElementById("directedInviteStatus");
+            const emailVal = document.getElementById("inviteTeacherEmail").value.trim();
+            const nameVal = document.getElementById("inviteTeacherName").value.trim();
+            if (!emailVal) return;
+            btn.disabled = true;
+            btn.textContent = "Sending...";
+            st.textContent = "";
+            try {
+                const fd = new FormData();
+                fd.append("teacher_email", emailVal);
+                fd.append("teacher_name", nameVal);
+                fd.append("send_email", "true");
+                const res = await fetch("/api/staff/invite", { method: "POST", body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    document.getElementById("teacherInviteLink").innerText = data.invite_url;
+                    document.getElementById("teacherInviteQrImg").src = "https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=" + encodeURIComponent(data.invite_url);
+                    st.style.color = "#15803d";
+                    st.textContent = data.message || "Invitation sent.";
+                    showToast("Teacher invitation sent");
+                } else {
+                    st.style.color = "#b91c1c";
+                    st.textContent = data.detail || "Failed to send invitation.";
+                }
+            } catch (err) {
+                st.style.color = "#b91c1c";
+                st.textContent = "Network error while sending invitation.";
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Send Invite Email";
+            }
+        });
         document.getElementById("emailInvite").onclick=function(){const link=document.getElementById("teacherInviteLink").innerText;window.location.href="mailto:?subject="+encodeURIComponent("Join CampusOS Faculty")+ "&body="+encodeURIComponent("You are invited to join CampusOS. Use this link: "+link);};
         document.getElementById("whatsAppInvite").onclick=function(){const link=document.getElementById("teacherInviteLink").innerText;window.open("https://wa.me/?text="+encodeURIComponent("You are invited to join CampusOS: "+link),"_blank","noopener");};
         document.getElementById("downloadQR").onclick=function(){const svg='<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" viewBox="0 0 62 62"><rect width="62" height="62" fill="white"/><g fill="#172033"><path d="M4 4h19v19H4zM9 9h9v9H9zM39 4h19v19H39zM44 9h9v9h-9zM4 39h19v19H4zM9 44h9v9H9zM29 28h6v6h-6zm9 0h7v6h-7zm-9 9h7v7h-7zm10 0h6v6h-6zm9 0h10v6H48zm-9 9h7v12h-7zm9 9h10v6H48z"/></g></svg>';const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));a.download="campusos-teacher-invite-qr.svg";a.click();URL.revokeObjectURL(a.href);};
@@ -240,6 +323,82 @@
             if (res.ok && data.success) { showToast("Teacher removed"); setTimeout(()=>location.reload(), 600); }
             else { showToast(data.detail || "Delete failed"); }
         }
+        let _activeStaffPendingId = "";
+        function openStaffPendingModal(btn) {
+            _activeStaffPendingId = btn.dataset.id || "";
+            document.getElementById("spName").textContent = btn.dataset.name || "Faculty";
+            document.getElementById("spEmail").textContent = btn.dataset.email || "";
+            document.getElementById("spCreated").textContent = "Submitted: " + (btn.dataset.created || "Recently");
+            const photoEl = document.getElementById("spPhoto");
+            if (btn.dataset.photo) { photoEl.src = btn.dataset.photo; photoEl.style.display = "block"; }
+            else { photoEl.style.display = "none"; }
+            document.getElementById("spRejectReason").value = "";
+            document.getElementById("spStatus").style.display = "none";
+            document.getElementById("spApproveBtn").disabled = false;
+            document.getElementById("spRejectBtn").disabled = false;
+            openModal("staffPendingReviewModal");
+        }
+        function _setStaffPendingCardDone(pid, msg, isWarn) {
+            const card = document.getElementById("staff-pending-teacher-" + pid);
+            if (card) card.remove();
+            const remaining = document.querySelectorAll("#staffPendingGrid .faculty-card").length;
+            document.getElementById("staffPendingCountBadge").textContent = String(remaining);
+            document.getElementById("staffPendingEmpty").hidden = remaining !== 0;
+            const al = document.getElementById("staffPendingAlert");
+            if (al && msg) {
+                al.style.display = "block";
+                al.className = "message " + (isWarn ? "error" : "success");
+                al.textContent = msg;
+            }
+        }
+        async function approveStaffPending() {
+            if (!_activeStaffPendingId) return;
+            const name = document.getElementById("spName").textContent;
+            if (!confirm(`Approve ${name} as Faculty?`)) return;
+            const ab = document.getElementById("spApproveBtn"), rb = document.getElementById("spRejectBtn");
+            ab.disabled = true; rb.disabled = true; ab.textContent = "Approving...";
+            try {
+                const res = await fetch(`/api/staff/pending-teachers/${encodeURIComponent(_activeStaffPendingId)}/approve`, { method: "POST" });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    _setStaffPendingCardDone(_activeStaffPendingId, data.notification_warning ? `${data.message} (${data.notification_warning})` : data.message, false);
+                    closeModal(document.getElementById("staffPendingReviewModal"));
+                    setTimeout(() => location.reload(), 900);
+                } else {
+                    const st = document.getElementById("spStatus");
+                    st.style.display = "block"; st.style.background = "#fef2f2"; st.style.color = "#b91c1c";
+                    st.textContent = data.detail || "Approval failed.";
+                    ab.disabled = false; rb.disabled = false;
+                }
+            } catch (err) {
+                ab.disabled = false; rb.disabled = false;
+            } finally { ab.textContent = "Approve Faculty"; }
+        }
+        async function rejectStaffPending() {
+            if (!_activeStaffPendingId) return;
+            const name = document.getElementById("spName").textContent;
+            if (!confirm(`Reject ${name}'s faculty registration?`)) return;
+            const ab = document.getElementById("spApproveBtn"), rb = document.getElementById("spRejectBtn");
+            ab.disabled = true; rb.disabled = true; rb.textContent = "Rejecting...";
+            const fd = new FormData();
+            fd.append("reason", document.getElementById("spRejectReason").value.trim());
+            try {
+                const res = await fetch(`/api/staff/pending-teachers/${encodeURIComponent(_activeStaffPendingId)}/reject`, { method: "POST", body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    _setStaffPendingCardDone(_activeStaffPendingId, data.notification_warning ? `${data.message} (${data.notification_warning})` : data.message, false);
+                    closeModal(document.getElementById("staffPendingReviewModal"));
+                } else {
+                    const st = document.getElementById("spStatus");
+                    st.style.display = "block"; st.style.background = "#fef2f2"; st.style.color = "#b91c1c";
+                    st.textContent = data.detail || "Rejection failed.";
+                    ab.disabled = false; rb.disabled = false;
+                }
+            } catch (err) {
+                ab.disabled = false; rb.disabled = false;
+            } finally { rb.textContent = "Reject"; }
+        }
+
         function exportCSV(){const rows=[["Name","Email","Department","Role"]].concat(cards.filter(function(c){return !c.hidden;}).map(function(c){return [c.dataset.name,c.dataset.email,c.dataset.department,c.dataset.role];}));const csv=rows.map(function(row){return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(",");}).join("\\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="campusos-faculty-directory.csv";a.click();URL.revokeObjectURL(a.href);showToast("Faculty list downloaded");} document.getElementById("exportFaculty").onclick=exportCSV;document.getElementById("downloadData").onclick=exportCSV;
         const toggle=document.getElementById("chatbot-toggle"),container=document.getElementById("chatbot-container"),closeBtn=document.getElementById("chatbot-close"),input=document.getElementById("chatbot-input"),sendBtn=document.getElementById("chatbot-send"),messages=document.getElementById("chatbot-messages");let chatHistory=[];toggle.onclick=function(){container.style.display="flex";};closeBtn.onclick=function(){container.style.display="none";};sendBtn.onclick=sendMessage;input.addEventListener("keypress",function(e){if(e.key==="Enter")sendMessage();});
         async function sendMessage(){let text=input.value.trim();if(!text)return;addMessage(text,"user");input.value="";const botDiv=document.createElement("div");botDiv.className="chat-bot";botDiv.innerHTML='<div class="stream-text"></div>';messages.appendChild(botDiv);const streamText=botDiv.querySelector(".stream-text");messages.scrollTop=messages.scrollHeight;try{const response=await fetch("/chat/groq",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:text,file_name:"data/campusos.txt",session_id:"student"})});const data=await response.json();let fullText=data.answer||"I could not find a response.";let i=0;function stream(){if(i<fullText.length){streamText.textContent=fullText.substring(0,i)+"...";i++;messages.scrollTop=messages.scrollHeight;setTimeout(stream,8);}else{streamText.textContent=fullText;}}stream();}catch(error){streamText.textContent="Unable to connect right now.";} }
