@@ -1449,6 +1449,45 @@
             </section>
         </div>
 
+        {% if current_role == 'hod' %}
+        <section class="panel" id="pending-teacher-approvals" style="margin-top:18px;">
+            <div class="section-title-row">
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <h2 class="section-title">Pending Teacher Approvals</h2>
+                    <span id="hodPendingTeacherBadge" style="display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 9px;border-radius:999px;background:#eef2ff;color:#3867f4;font-size:12px;font-weight:800;">{{ pending_teacher_count | default(0) }}</span>
+                </div>
+                <span class="section-subtitle">Email-verified faculty registrations awaiting HOD approval</span>
+            </div>
+            <div id="hodPendingTeacherAlert" style="display:none;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:600;margin-bottom:12px;"></div>
+            <div id="hodPendingTeacherList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;">
+                {% for req in pending_teachers %}
+                <article class="mini-stat" id="hod-pending-teacher-{{ req.id }}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                    <div style="min-width:0;flex:1;">
+                        <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ req.teacher_name }}</strong>
+                        <span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ req.email }}</span>
+                        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+                            <span style="padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#15803d;font-size:10px;font-weight:800;">Email Verified</span>
+                            <span style="padding:2px 8px;border-radius:999px;background:#fff7ed;color:#c2410c;font-size:10px;font-weight:800;">Pending</span>
+                        </div>
+                    </div>
+                    <button type="button" class="quick-btn primary" style="padding:8px 12px;flex:none;"
+                        data-id="{{ req.id }}"
+                        data-name="{{ req.teacher_name }}"
+                        data-email="{{ req.email }}"
+                        data-college-id="{{ req.college_id }}"
+                        data-photo="{{ req.profile_image or '' }}"
+                        data-created="{{ req.created_at[:19] | replace('T', ' ') if req.created_at else 'Recently' }}"
+                        onclick="openHodPendingTeacherModal(this)">Review</button>
+                </article>
+                {% endfor %}
+            </div>
+            <div id="hodPendingTeacherEmpty" class="mini-stat" {% if pending_teachers %}style="display:none;"{% endif %}>
+                <strong>No pending teacher requests</strong>
+                <span>All faculty registration requests have been reviewed.</span>
+            </div>
+        </section>
+        {% endif %}
+
         <div class="section-title-row" id="analytics">
             <h2 class="section-title">Analytics</h2>
         </div>
@@ -1895,6 +1934,140 @@
         }
         document.getElementById("handbook-modal")?.addEventListener("click", (e) => {
             if (e.target.id === "handbook-modal") closeHandbookModal();
+        });
+    </script>
+    {% endif %}
+    {% if current_role == 'hod' %}
+    <!-- Pending Teacher Review Modal -->
+    <div id="pendingTeacherReviewModal" role="dialog" aria-modal="true" aria-labelledby="ptModalTitle" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);align-items:center;justify-content:center;padding:16px;">
+        <div style="width:100%;max-width:480px;background:#fff;border-radius:18px;border:1px solid #e4e7ef;box-shadow:0 24px 60px rgba(15,23,42,0.28);overflow:hidden;">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #eceff5;">
+                <h3 id="ptModalTitle" style="margin:0;font-size:1.05rem;color:#111827;">Review Pending Faculty</h3>
+                <button type="button" onclick="closeHodPendingTeacherModal()" aria-label="Close" style="border:none;background:#f3f4f6;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:18px;color:#374151;">&times;</button>
+            </div>
+            <div style="padding:18px 20px;">
+                <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px;">
+                    <img id="ptPhoto" src="" alt="Teacher photo" style="display:none;width:72px;height:72px;border-radius:14px;object-fit:cover;border:2px solid #dbe4ff;">
+                    <div>
+                        <strong id="ptName" style="display:block;font-size:1rem;color:#0f172a;">Teacher</strong>
+                        <span id="ptEmail" style="display:block;font-size:0.84rem;color:#64748b;">email</span>
+                        <span id="ptCreated" style="display:block;font-size:0.78rem;color:#94a3b8;margin-top:3px;"></span>
+                    </div>
+                </div>
+                <div style="padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#334155;margin-bottom:12px;">
+                    <div><strong>College ID:</strong> <span id="ptCollegeId">—</span></div>
+                    <div><strong>Verification:</strong> Email Verified · Awaiting HOD Approval</div>
+                </div>
+                <label style="display:block;font-size:0.8rem;font-weight:600;color:#374151;margin-bottom:10px;">Rejection Reason (optional)
+                    <input type="text" id="ptRejectReason" maxlength="300" placeholder="Optional feedback if rejecting" style="width:100%;margin-top:4px;padding:9px 11px;border:1px solid #d1d5db;border-radius:9px;" />
+                </label>
+                <div id="ptModalStatus" style="display:none;padding:9px 11px;border-radius:9px;font-size:12px;font-weight:600;margin-bottom:10px;"></div>
+                <div style="display:flex;justify-content:space-between;gap:10px;">
+                    <button type="button" id="ptRejectBtn" onclick="rejectPendingTeacher()" style="padding:9px 14px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:9px;cursor:pointer;font-weight:700;">Reject</button>
+                    <button type="button" id="ptApproveBtn" onclick="approvePendingTeacher()" style="padding:9px 16px;border:none;background:#1f9d6a;color:#fff;border-radius:9px;cursor:pointer;font-weight:700;">Approve Faculty</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let _activePendingTeacherId = "";
+        function openHodPendingTeacherModal(btn) {
+            _activePendingTeacherId = btn.dataset.id || "";
+            document.getElementById("ptName").textContent = btn.dataset.name || "Faculty";
+            document.getElementById("ptEmail").textContent = btn.dataset.email || "";
+            document.getElementById("ptCollegeId").textContent = btn.dataset.collegeId || "—";
+            document.getElementById("ptCreated").textContent = "Submitted: " + (btn.dataset.created || "Recently");
+            const photoEl = document.getElementById("ptPhoto");
+            if (btn.dataset.photo) { photoEl.src = btn.dataset.photo; photoEl.style.display = "block"; }
+            else { photoEl.style.display = "none"; }
+            document.getElementById("ptRejectReason").value = "";
+            document.getElementById("ptModalStatus").style.display = "none";
+            document.getElementById("ptApproveBtn").disabled = false;
+            document.getElementById("ptRejectBtn").disabled = false;
+            document.getElementById("pendingTeacherReviewModal").style.display = "flex";
+        }
+        function closeHodPendingTeacherModal() {
+            const m = document.getElementById("pendingTeacherReviewModal");
+            if (m) m.style.display = "none";
+            _activePendingTeacherId = "";
+        }
+        function _setPtStatus(msg, isError) {
+            const st = document.getElementById("ptModalStatus");
+            st.style.display = "block";
+            st.style.background = isError ? "#fef2f2" : "#ecfdf5";
+            st.style.color = isError ? "#b91c1c" : "#15803d";
+            st.textContent = msg;
+        }
+        function _removeHodPendingTeacherCard(pid, msg, isWarn) {
+            const card = document.getElementById("hod-pending-teacher-" + pid);
+            if (card) card.remove();
+            const remaining = document.querySelectorAll("#hodPendingTeacherList article").length;
+            const badge = document.getElementById("hodPendingTeacherBadge");
+            if (badge) badge.textContent = String(remaining);
+            const emptyEl = document.getElementById("hodPendingTeacherEmpty");
+            if (emptyEl) emptyEl.style.display = remaining === 0 ? "block" : "none";
+            const alertEl = document.getElementById("hodPendingTeacherAlert");
+            if (alertEl && msg) {
+                alertEl.style.display = "block";
+                alertEl.style.background = isWarn ? "#eef2ff" : "#ecfdf5";
+                alertEl.style.color = isWarn ? "#1e40af" : "#15803d";
+                alertEl.textContent = msg;
+            }
+        }
+        async function approvePendingTeacher() {
+            if (!_activePendingTeacherId) return;
+            const name = document.getElementById("ptName").textContent;
+            if (!confirm(`Approve ${name} as Faculty for your college?`)) return;
+            const ab = document.getElementById("ptApproveBtn");
+            const rb = document.getElementById("ptRejectBtn");
+            ab.disabled = true; rb.disabled = true; ab.textContent = "Approving...";
+            try {
+                const res = await fetch(`/api/staff/pending-teachers/${encodeURIComponent(_activePendingTeacherId)}/approve`, { method: "POST" });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    const msg = data.notification_warning ? `${data.message} (${data.notification_warning})` : data.message;
+                    _removeHodPendingTeacherCard(_activePendingTeacherId, msg, Boolean(data.notification_warning));
+                    closeHodPendingTeacherModal();
+                } else {
+                    _setPtStatus(data.detail || "Approval failed.", true);
+                    ab.disabled = false; rb.disabled = false;
+                }
+            } catch (err) {
+                _setPtStatus("Network error while approving teacher.", true);
+                ab.disabled = false; rb.disabled = false;
+            } finally {
+                ab.textContent = "Approve Faculty";
+            }
+        }
+        async function rejectPendingTeacher() {
+            if (!_activePendingTeacherId) return;
+            const name = document.getElementById("ptName").textContent;
+            if (!confirm(`Reject ${name}'s faculty registration request?`)) return;
+            const ab = document.getElementById("ptApproveBtn");
+            const rb = document.getElementById("ptRejectBtn");
+            ab.disabled = true; rb.disabled = true; rb.textContent = "Rejecting...";
+            const fd = new FormData();
+            fd.append("reason", document.getElementById("ptRejectReason").value.trim());
+            try {
+                const res = await fetch(`/api/staff/pending-teachers/${encodeURIComponent(_activePendingTeacherId)}/reject`, { method: "POST", body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    const msg = data.notification_warning ? `${data.message} (${data.notification_warning})` : data.message;
+                    _removeHodPendingTeacherCard(_activePendingTeacherId, msg, Boolean(data.notification_warning));
+                    closeHodPendingTeacherModal();
+                } else {
+                    _setPtStatus(data.detail || "Rejection failed.", true);
+                    ab.disabled = false; rb.disabled = false;
+                }
+            } catch (err) {
+                _setPtStatus("Network error while rejecting teacher.", true);
+                ab.disabled = false; rb.disabled = false;
+            } finally {
+                rb.textContent = "Reject";
+            }
+        }
+        document.getElementById("pendingTeacherReviewModal")?.addEventListener("click", (e) => {
+            if (e.target.id === "pendingTeacherReviewModal") closeHodPendingTeacherModal();
         });
     </script>
     {% endif %}
