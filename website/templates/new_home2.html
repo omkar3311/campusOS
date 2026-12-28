@@ -3,13 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="theme-color" content="#090909">
+<meta name="theme-color" content="#F6F8FC">
 <meta name="description" content="CampusOS — Next-Generation AI Operating System for Smart Campuses">
 <title>CampusOS — Next-Gen Campus AI Operating System</title>
 <link rel="icon" href="/static/icon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/tokens.css">
+<link rel="stylesheet" href="/static/css/components.css">
+<link rel="stylesheet" href="/static/css/layout.css">
 <link rel="stylesheet" href="/static/css/new_home2.css">
 </head>
 <body>
@@ -17,16 +20,9 @@
 <div class="noise"></div>
 <div class="cursor"></div>
 
-<header class="header">
-<a href="#hero" class="logo"><span>C</span>CampusOS</a>
-<nav>
-<a href="#learning">Learning</a>
-<a href="#career">Career</a>
-<a href="#attendance">Attendance</a>
-<a href="/agent/campus/" style="color:#34d399; font-weight:600;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-right:4px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Campus Inquiry AI</a>
-</nav>
-<a href="/login" class="login">Launch Portal</a>
-</header>
+{% set topbar_variant = 'new_home' %}
+{% set topbar_fixed = true %}
+{% include "partials/_topbar.html" %}
 
 <main>
 
@@ -47,7 +43,7 @@
 <span>Portal Login</span>
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
 </a>
-<a href="/agent/campus/" class="btn secondary" style="border-color: rgba(52, 211, 153, 0.4); color: #34d399; display:inline-flex; align-items:center; gap:8px;">
+<a href="/agent/campus/" class="btn secondary" style="display:inline-flex; align-items:center; gap:8px;">
 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Ask Campus Inquiry AI</span>
 </a>
 </div>
@@ -240,9 +236,9 @@
 <!-- HELPDESK AGENT -->
 <section class="panel feature reverse" id="helpdesk">
 <div class="text reveal">
-<div class="agent-tag" style="background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3);">
-<span class="number" style="color: #34d399;">04</span>
-<span class="tag-label" style="color: #34d399;">PUBLIC CAMPUS INQUIRY DESK • NO LOGIN REQUIRED</span>
+<div class="agent-tag" style="background: rgba(22, 163, 74, 0.11); border-color: rgba(22, 163, 74, 0.28);">
+<span class="number" style="color: #15803D;">04</span>
+<span class="tag-label" style="color: #15803D;">PUBLIC CAMPUS INQUIRY DESK • NO LOGIN REQUIRED</span>
 </div>
 <h2>Campus Inquiry AI</h2>
 <h3>Instant answers for visitors, parents & campus inquiries.</h3>
@@ -253,7 +249,7 @@
 <li><span>24/7 Instant Virtual Information Desk</span></li>
 </ul>
 <div style="margin-top: 20px;">
-<a href="/agent/campus/" class="btn primary" style="display:inline-flex; width:auto; text-decoration:none; padding: 12px 24px; background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);">
+<a href="/agent/campus/" class="btn primary" style="display:inline-flex; width:auto; text-decoration:none; padding: 12px 24px;">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-right:6px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Ask Campus Inquiry AI (Instant Access)</span>
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
 </a>
@@ -308,7 +304,7 @@
 <span>Portal Login</span>
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
 </a>
-<a href="/agent/campus/" class="btn secondary" style="border-color: rgba(52, 211, 153, 0.4); color: #34d399;">
+<a href="/agent/campus/" class="btn secondary">
 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-right:6px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Ask Campus Inquiry AI</span>
 </a>
 </div>
@@ -317,81 +313,9 @@
 
 </main>
 
-<footer class="site-footer">
+{% include "partials/_footer.html" %}
 
-  <div class="footer-inner">
-
-    <div class="footer-brand-block">
-      <a href="#hero" class="logo">
-        <span>C</span>CampusOS
-      </a>
-
-      <p class="footer-tagline">
-        One intelligent platform connecting learning,
-        careers, attendance, and campus operations.
-      </p>
-    </div>
-
-    <div class="footer-agents">
-
-      <a href="/login?redirect=/agent/study/" class="footer-agent" style="text-decoration:none; color:inherit; display:flex;">
-        <span class="footer-agent-number">01</span>
-        <div>
-          <h4 style="color:#38bdf8;">Learning Agent <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-left:3px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></h4>
-          <p>
-            Personalized AI tutoring that adapts to each student's
-            learning journey. (Requires Portal Login)
-          </p>
-        </div>
-      </a>
-
-      <a href="/login?redirect=/agent/career/" class="footer-agent" style="text-decoration:none; color:inherit; display:flex;">
-        <span class="footer-agent-number">02</span>
-        <div>
-          <h4 style="color:#60a5fa;">Career Agent <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-left:3px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></h4>
-          <p>
-            Career intelligence and ATS resume analysis for enrolled students. (Requires Portal Login)
-          </p>
-        </div>
-      </a>
-
-      <a href="/login?redirect=/agent/attendance/" class="footer-agent" style="text-decoration:none; color:inherit; display:flex;">
-        <span class="footer-agent-number">03</span>
-        <div>
-          <h4 style="color:#a5b4fc;">Attendance Agent <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-left:3px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></h4>
-          <p>
-            Biometric recognition & student classroom telemetry. (Requires Portal Login)
-          </p>
-        </div>
-      </a>
-
-      <a href="/agent/campus/" class="footer-agent" style="text-decoration:none; color:inherit; display:flex;">
-        <span class="footer-agent-number" style="color:#34d399;">04</span>
-        <div>
-          <h4 style="color:#34d399;">Campus Inquiry AI ↗</h4>
-          <p>
-            Public virtual desk for prospective students and visitors. (No Login Required)
-          </p>
-        </div>
-      </a>
-
-    </div>
-
-  </div>
-
-  <div class="footer-bottom">
-    <span>© 2026 CampusOS</span>
-
-    <span class="footer-status">
-      <span class="status-dot"></span>
-      CAMPUS INTELLIGENCE ONLINE
-    </span>
-
-    <span>Next-Gen AI Operating System for Campuses</span>
-  </div>
-
-</footer>
-
+<script src="/static/js/ui.js"></script>
 <script src="/static/js/new_home2.js"></script>
 
 </body>
