@@ -1074,7 +1074,7 @@
         </section>
 
         <section class="workspace-grid" id="ai-agents" aria-label="AI workspace">
-            <a class="workspace-card workspace-card-link" href="/agent/study/?role=student&return_to={{ request.url.path | default('/student') }}&name={{ student_name | urlencode }}&email={{ email | urlencode }}&prn={{ prn }}">
+            <a class="workspace-card workspace-card-link" href="/agent/study/?role=student&return_to={{ request.url.path | default('/student') }}&name={{ student_name | urlencode }}&email={{ student_email | default('') | urlencode }}&prn={{ student_prn | default('') | urlencode }}">
                 <div class="eyebrow">Learning Agent</div>
                 <h4>Continue smarter</h4>
                 <ul>
@@ -1084,7 +1084,7 @@
                     <li>• Recent Conversations</li>
                 </ul>
             </a>
-            <a class="workspace-card workspace-card-link" href="/agent/career/?role=student&return_to={{ request.url.path | default('/student') }}&name={{ student_name | urlencode }}&email={{ email | urlencode }}&prn={{ prn }}">
+            <a class="workspace-card workspace-card-link" href="/agent/career/?role=student&return_to={{ request.url.path | default('/student') }}&name={{ student_name | urlencode }}&email={{ student_email | default('') | urlencode }}&prn={{ student_prn | default('') | urlencode }}">
                 <div class="eyebrow">Career Agent</div>
                 <h4>Shape your next move</h4>
                 <ul>
@@ -1094,7 +1094,7 @@
                     <li>• Career Roadmap</li>
                 </ul>
             </a>
-            <a class="workspace-card workspace-card-link" href="/agent/attendance/?role=student&return_to={{ request.url.path | default('/student') }}&name={{ student_name | urlencode }}&email={{ email | urlencode }}&college_id={{ college_id }}&classroom_id={{ classroom_id }}&prn={{ prn }}">
+            <a class="workspace-card workspace-card-link" href="/agent/attendance/?role=student&return_to={{ request.url.path | default('/student') }}&name={{ student_name | urlencode }}&email={{ student_email | default('') | urlencode }}&college_id={{ college_id }}&classroom_id={{ classroom_id }}&prn={{ student_prn | default('') | urlencode }}">
                 <div class="eyebrow">Attendance Agent</div>
                 <h4>Stay safe and proactive</h4>
                 <ul>

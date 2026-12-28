@@ -142,7 +142,7 @@
                         <article class="faculty-card" data-name="{{ teacher.teacher_name | lower }}" data-email="{{ teacher.email | lower }}" data-department="{{ teacher.college_id | string | lower }}" data-role="{{ teacher.role | lower }}">
                             <div class="faculty-top"><div class="faculty-avatar">{{ teacher.teacher_name[:1] | upper }}</div><div class="faculty-info"><h3>{{ teacher.teacher_name | title }}</h3><p>{{ teacher.email }}</p></div></div>
                             <span class="role-badge">{{ teacher.role | upper }}</span>
-                            <div class="faculty-meta"><span title="{{ teacher.college_id }}">Department · {{ teacher.college_id }}</span><button class="view-button" type="button" data-name="{{ teacher.teacher_name | title }}" data-email="{{ teacher.email }}" data-department="{{ teacher.college_id }}" data-role="{{ teacher.role | upper }}">View →</button></div>
+                            <div class="faculty-meta"><span title="{{ teacher.college_id }}">Department · {{ teacher.college_id }}</span><button class="view-button" type="button" data-id="{{ teacher.id }}" data-name="{{ teacher.teacher_name | title }}" data-email="{{ teacher.email }}" data-department="{{ teacher.college_id }}" data-role="{{ teacher.role | upper }}">Manage →</button></div>
                         </article>
                         {% endfor %}
                     {% else %}
@@ -191,7 +191,55 @@
         function valuesFor(key){return Array.from(new Set(cards.map(function(card){return card.dataset[key];}).filter(Boolean))).sort();} function addOptions(select,values,label){values.forEach(function(value){const option=document.createElement("option");option.value=value;option.textContent=value.replace(/\b\w/g,function(c){return c.toUpperCase();});select.appendChild(option);});} addOptions(departmentFilter,valuesFor("department"));addOptions(roleFilter,valuesFor("role"));
         function filterFaculty(){const term=facultySearch.value.trim().toLowerCase(),dept=departmentFilter.value,role=roleFilter.value,sort=sortFaculty.value;const shown=cards.filter(function(card){const matches=[card.dataset.name,card.dataset.email,card.dataset.department,card.dataset.role].join(" ").includes(term)&&(!dept||card.dataset.department===dept)&&(!role||card.dataset.role===role);card.hidden=!matches;return matches;});shown.sort(function(a,b){const [key,direction]=sort.split("-");let left=key==="name"?a.dataset.name:a.dataset[key],right=key==="name"?b.dataset.name:b.dataset[key];return (left||"").localeCompare(right||"")*(direction==="desc"?-1:1);}).forEach(function(card){facultyGrid.appendChild(card);});noResults.hidden=shown.length!==0;directoryResult.textContent=shown.length+" faculty "+(shown.length===1?"record":"records")+" shown";} [facultySearch,departmentFilter,roleFilter,sortFaculty].forEach(function(el){el.addEventListener(el===sortFaculty||el.tagName==="SELECT"?"change":"input",filterFaculty);}); globalSearch.addEventListener("input",function(){facultySearch.value=globalSearch.value;filterFaculty();document.getElementById("directory").scrollIntoView({behavior:"smooth",block:"start"});});
         const professorCount=cards.filter(function(c){return /professor/.test(c.dataset.role);}).length,hodCount=cards.filter(function(c){return /hod|head/.test(c.dataset.role);}).length;document.getElementById("professorCount").textContent=professorCount;document.getElementById("hodCount").textContent=hodCount;document.getElementById("departmentCount").textContent=valuesFor("department").length;
-        document.querySelectorAll(".view-button").forEach(function(button){button.onclick=function(){document.getElementById("profileDetail").innerHTML="<p class='detail-name'>"+button.dataset.name+"</p><p><b>Email:</b> "+button.dataset.email+"</p><p><b>Department:</b> "+button.dataset.department+"</p><p><b>Role:</b> "+button.dataset.role+"</p>";openModal("detailModal");};});
+        document.querySelectorAll(".view-button").forEach(function(button){button.onclick=function(){
+            const tid = button.dataset.id;
+            const esc = (s) => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+            document.getElementById("profileDetail").innerHTML =
+                `<p class="detail-name">${esc(button.dataset.name)}</p>` +
+                `<p><b>Email:</b> ${esc(button.dataset.email)} &nbsp; <b>Role:</b> ${esc(button.dataset.role)}</p>` +
+                `<form onsubmit="return handleTeacherEdit(event, ${JSON.stringify(tid)})" style="margin-top:14px;display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid #e8ebf1;">` +
+                `<strong style="font-size:12px;">Edit Teacher Details</strong>` +
+                `<input type="text" id="editTeacherName" value="${esc(button.dataset.name)}" required style="padding:8px 10px;border:1px solid #dde2eb;border-radius:8px;">` +
+                `<input type="email" id="editTeacherEmail" value="${esc(button.dataset.email)}" required style="padding:8px 10px;border:1px solid #dde2eb;border-radius:8px;">` +
+                `<button class="small-btn accent" type="submit">Save Changes</button></form>` +
+                `<form onsubmit="return handleTeacherResetPw(event, ${JSON.stringify(tid)})" style="margin-top:12px;display:flex;gap:8px;padding-top:12px;border-top:1px solid #e8ebf1;">` +
+                `<input type="password" id="resetTeacherPw" minlength="6" placeholder="New password (min 6 chars)" required style="flex:1;padding:8px 10px;border:1px solid #dde2eb;border-radius:8px;">` +
+                `<button class="small-btn" type="submit">Reset Password</button></form>` +
+                `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e8ebf1;display:flex;justify-content:space-between;align-items:center;">` +
+                `<span id="teacherManageStatus" style="font-size:12px;"></span>` +
+                `<button class="small-btn" type="button" style="color:#b91c1c;border-color:#fecaca;background:#fef2f2;" onclick="handleTeacherDelete(${JSON.stringify(tid)})">Remove Teacher</button></div>`;
+            openModal("detailModal");
+        };});
+        async function handleTeacherEdit(e, tid){
+            e.preventDefault();
+            const st = document.getElementById("teacherManageStatus");
+            const fd = new FormData();
+            fd.append("teacher_name", document.getElementById("editTeacherName").value);
+            fd.append("email", document.getElementById("editTeacherEmail").value);
+            const res = await fetch(`/api/staff/${encodeURIComponent(tid)}/edit`, { method:"POST", body:fd });
+            const data = await res.json();
+            if (res.ok && data.success) { showToast("Teacher updated"); setTimeout(()=>location.reload(), 600); }
+            else { st.style.color="#b91c1c"; st.textContent = data.detail || "Update failed"; }
+            return false;
+        }
+        async function handleTeacherResetPw(e, tid){
+            e.preventDefault();
+            const st = document.getElementById("teacherManageStatus");
+            const fd = new FormData();
+            fd.append("new_password", document.getElementById("resetTeacherPw").value);
+            const res = await fetch(`/api/staff/${encodeURIComponent(tid)}/reset-password`, { method:"POST", body:fd });
+            const data = await res.json();
+            if (res.ok && data.success) { st.style.color="#15803d"; st.textContent="Password reset."; document.getElementById("resetTeacherPw").value=""; }
+            else { st.style.color="#b91c1c"; st.textContent = data.detail || "Reset failed"; }
+            return false;
+        }
+        async function handleTeacherDelete(tid){
+            if (!confirm("Remove this teacher from your college?")) return;
+            const res = await fetch(`/api/staff/${encodeURIComponent(tid)}`, { method:"DELETE" });
+            const data = await res.json();
+            if (res.ok && data.success) { showToast("Teacher removed"); setTimeout(()=>location.reload(), 600); }
+            else { showToast(data.detail || "Delete failed"); }
+        }
         function exportCSV(){const rows=[["Name","Email","Department","Role"]].concat(cards.filter(function(c){return !c.hidden;}).map(function(c){return [c.dataset.name,c.dataset.email,c.dataset.department,c.dataset.role];}));const csv=rows.map(function(row){return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(",");}).join("\\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="campusos-faculty-directory.csv";a.click();URL.revokeObjectURL(a.href);showToast("Faculty list downloaded");} document.getElementById("exportFaculty").onclick=exportCSV;document.getElementById("downloadData").onclick=exportCSV;
         const toggle=document.getElementById("chatbot-toggle"),container=document.getElementById("chatbot-container"),closeBtn=document.getElementById("chatbot-close"),input=document.getElementById("chatbot-input"),sendBtn=document.getElementById("chatbot-send"),messages=document.getElementById("chatbot-messages");let chatHistory=[];toggle.onclick=function(){container.style.display="flex";};closeBtn.onclick=function(){container.style.display="none";};sendBtn.onclick=sendMessage;input.addEventListener("keypress",function(e){if(e.key==="Enter")sendMessage();});
         async function sendMessage(){let text=input.value.trim();if(!text)return;addMessage(text,"user");input.value="";const botDiv=document.createElement("div");botDiv.className="chat-bot";botDiv.innerHTML='<div class="stream-text"></div>';messages.appendChild(botDiv);const streamText=botDiv.querySelector(".stream-text");messages.scrollTop=messages.scrollHeight;try{const response=await fetch("/chat/groq",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:text,file_name:"data/campusos.txt",session_id:"student"})});const data=await response.json();let fullText=data.answer||"I could not find a response.";let i=0;function stream(){if(i<fullText.length){streamText.textContent=fullText.substring(0,i)+"...";i++;messages.scrollTop=messages.scrollHeight;setTimeout(stream,8);}else{streamText.textContent=fullText;}}stream();}catch(error){streamText.textContent="Unable to connect right now.";} }

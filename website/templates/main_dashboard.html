@@ -1429,12 +1429,22 @@
                         <div class="qaction-label">Manage Staff</div>
                         <div class="qaction-sub">HOD faculty directory</div>
                     </a>
+                    <button type="button" class="qaction-card" onclick="openHandbookModal()" style="text-align:left; cursor:pointer; font:inherit;">
+                        <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 12 15 15"></polyline></svg></div>
+                        <div class="qaction-label">Upload Handbook</div>
+                        <div class="qaction-sub">Update Helpdesk knowledge base</div>
+                    </button>
                     {% endif %}
                     <a class="qaction-card" href="#ai-workspace">
                         <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4M8 15h.01M16 15h.01"></path></svg></div>
                         <div class="qaction-label">AI Workspace</div>
                         <div class="qaction-sub">Agents and recommendations</div>
                     </a>
+                    <button type="button" class="qaction-card" onclick="openPasswordModal()" style="text-align:left; cursor:pointer; font:inherit;">
+                        <div class="qaction-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div>
+                        <div class="qaction-label">Change Password</div>
+                        <div class="qaction-sub">Update your account security</div>
+                    </button>
                 </div>
             </section>
         </div>
@@ -1746,6 +1756,205 @@
             window.addEventListener('scroll', () => requestAnimationFrame(updateReveals), { passive: true });
             updateReveals();
         })();
+    </script>
+    {% if current_role == 'hod' %}
+    <!-- Upload College Handbook Modal (Helpdesk Knowledge Base) -->
+    <div id="handbook-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:16px;">
+        <div style="width:100%; max-width:540px; background:#fff; border-radius:16px; border:1px solid #e4e7ef; box-shadow:0 24px 60px rgba(15,23,42,0.28); overflow:hidden;">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:18px 22px; border-bottom:1px solid #eceff5;">
+                <div>
+                    <h3 style="margin:0; font-size:1.05rem; color:#111827;">Upload College Handbook</h3>
+                    <p style="margin:4px 0 0; font-size:0.82rem; color:#6b7280;">Updates the Campus Helpdesk AI Agent immediately (PDF, TXT, MD, DOCX).</p>
+                </div>
+                <button type="button" onclick="closeHandbookModal()" style="border:none; background:#f3f4f6; width:32px; height:32px; border-radius:8px; cursor:pointer; font-size:18px; color:#374151;">&times;</button>
+            </div>
+            <div style="padding:20px 22px;">
+                <form id="handbook-upload-form" onsubmit="submitHandbookUpload(event)">
+                    <label style="display:block; font-size:0.85rem; font-weight:600; color:#374151; margin-bottom:8px;">Select Handbook File</label>
+                    <input type="file" id="handbook-file-input" name="file" accept=".pdf,.txt,.md,.docx" required style="width:100%; padding:10px; border:1px dashed #cbd5e1; border-radius:10px; background:#f8fafc; font-size:0.88rem;" />
+                    <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:0.84rem; color:#4b5563; cursor:pointer;">
+                        <input type="checkbox" id="handbook-replace-existing" checked />
+                        <span>Replace existing handbook documents (recommended when replacing the sample file)</span>
+                    </label>
+                    <div id="handbook-status" style="margin-top:12px; font-size:0.84rem; min-height:20px;"></div>
+                    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
+                        <button type="button" onclick="closeHandbookModal()" style="padding:9px 16px; border:1px solid #d1d5db; background:#fff; border-radius:9px; cursor:pointer; font-size:0.88rem;">Cancel</button>
+                        <button type="submit" id="handbook-submit-btn" style="padding:9px 18px; border:none; background:linear-gradient(135deg,#436cf4,#7559dd); color:#fff; border-radius:9px; cursor:pointer; font-weight:600; font-size:0.88rem;">Upload &amp; Re-index</button>
+                    </div>
+                </form>
+                <div style="margin-top:18px; border-top:1px solid #eceff5; padding-top:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong style="font-size:0.85rem; color:#374151;">Current Helpdesk Documents</strong>
+                        <span id="handbook-chunk-count" style="font-size:0.78rem; color:#6b7280;"></span>
+                    </div>
+                    <div id="handbook-docs-list" style="display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function escapeHandbookText(str) {
+            return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+        function openHandbookModal() {
+            const modal = document.getElementById("handbook-modal");
+            if (!modal) return;
+            modal.style.display = "flex";
+            document.getElementById("handbook-status").textContent = "";
+            loadHelpdeskDocuments();
+        }
+        function closeHandbookModal() {
+            const modal = document.getElementById("handbook-modal");
+            if (modal) modal.style.display = "none";
+        }
+        function renderHelpdeskDocuments(docs, chunkCount) {
+            const listEl = document.getElementById("handbook-docs-list");
+            const countEl = document.getElementById("handbook-chunk-count");
+            if (countEl) countEl.textContent = `${chunkCount ?? 0} indexed chunks`;
+            if (!listEl) return;
+            if (!docs || !docs.length) {
+                listEl.innerHTML = '<div style="font-size:0.82rem; color:#6b7280;">No documents uploaded yet.</div>';
+                return;
+            }
+            listEl.innerHTML = docs.map(d => {
+                const kb = Math.max(1, Math.round((d.size_bytes || 0) / 1024));
+                const safeName = escapeHandbookText(d.filename);
+                return `<div style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border:1px solid #eceff5; border-radius:8px; background:#f9fafb; font-size:0.82rem;">
+                    <span><strong>${safeName}</strong> <span style="color:#6b7280;">(${kb} KB)</span></span>
+                    <button type="button" data-filename="${safeName}" onclick="deleteHelpdeskDocument(this.dataset.filename)" style="border:none; background:#fee2e2; color:#b91c1c; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:0.75rem;">Remove</button>
+                </div>`;
+            }).join("");
+        }
+        async function loadHelpdeskDocuments() {
+            try {
+                const res = await fetch("/api/helpdesk/documents");
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    renderHelpdeskDocuments(data.documents, data.indexed_chunks);
+                }
+            } catch (e) {
+                console.error("Failed to list helpdesk documents", e);
+            }
+        }
+        async function submitHandbookUpload(event) {
+            event.preventDefault();
+            const fileInput = document.getElementById("handbook-file-input");
+            const replaceBox = document.getElementById("handbook-replace-existing");
+            const statusEl = document.getElementById("handbook-status");
+            const submitBtn = document.getElementById("handbook-submit-btn");
+            if (!fileInput || !fileInput.files.length) return;
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+            formData.append("replace_existing", replaceBox && replaceBox.checked ? "true" : "false");
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Uploading & Re-indexing...";
+            statusEl.style.color = "#4338ca";
+            statusEl.textContent = "Processing handbook and updating vector database...";
+
+            try {
+                const res = await fetch("/api/helpdesk/handbook/upload", { method: "POST", body: formData });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    statusEl.style.color = "#15803d";
+                    statusEl.textContent = `Uploaded ${data.filename} (${data.indexed_chunks} chunks indexed). Helpdesk Agent is updated!`;
+                    fileInput.value = "";
+                    renderHelpdeskDocuments(data.documents, data.indexed_chunks);
+                } else {
+                    statusEl.style.color = "#b91c1c";
+                    statusEl.textContent = data.detail || "Upload failed.";
+                }
+            } catch (err) {
+                statusEl.style.color = "#b91c1c";
+                statusEl.textContent = "Network error while uploading handbook.";
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Upload & Re-index";
+            }
+        }
+        async function deleteHelpdeskDocument(filename) {
+            const statusEl = document.getElementById("handbook-status");
+            statusEl.style.color = "#4338ca";
+            statusEl.textContent = `Removing ${filename} and re-indexing...`;
+            try {
+                const res = await fetch(`/api/helpdesk/documents/${encodeURIComponent(filename)}`, { method: "DELETE" });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    statusEl.style.color = "#15803d";
+                    statusEl.textContent = `Removed ${data.deleted} (${data.indexed_chunks} chunks remaining).`;
+                    renderHelpdeskDocuments(data.documents, data.indexed_chunks);
+                } else {
+                    statusEl.style.color = "#b91c1c";
+                    statusEl.textContent = data.detail || "Failed to remove document.";
+                }
+            } catch (err) {
+                statusEl.style.color = "#b91c1c";
+                statusEl.textContent = "Network error while removing document.";
+            }
+        }
+        document.getElementById("handbook-modal")?.addEventListener("click", (e) => {
+            if (e.target.id === "handbook-modal") closeHandbookModal();
+        });
+    </script>
+    {% endif %}
+    <!-- Change Password Modal -->
+    <div id="password-modal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:16px;">
+        <div style="width:100%; max-width:420px; background:#fff; border-radius:16px; border:1px solid #e4e7ef; box-shadow:0 24px 60px rgba(15,23,42,0.28); overflow:hidden;">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #eceff5;">
+                <h3 style="margin:0; font-size:1.02rem; color:#111827;">Change Password</h3>
+                <button type="button" onclick="closePasswordModal()" style="border:none; background:#f3f4f6; width:30px; height:30px; border-radius:8px; cursor:pointer; font-size:18px; color:#374151;">&times;</button>
+            </div>
+            <form onsubmit="submitPasswordChange(event)" style="padding:18px 20px; display:flex; flex-direction:column; gap:10px;">
+                <label style="font-size:0.82rem; font-weight:600; color:#374151;">Current Password
+                    <input type="password" id="cp-current" required style="width:100%; margin-top:4px; padding:9px 11px; border:1px solid #d1d5db; border-radius:9px;" />
+                </label>
+                <label style="font-size:0.82rem; font-weight:600; color:#374151;">New Password (min 6 chars)
+                    <input type="password" id="cp-new" minlength="6" required style="width:100%; margin-top:4px; padding:9px 11px; border:1px solid #d1d5db; border-radius:9px;" />
+                </label>
+                <div id="cp-status" style="font-size:0.82rem; min-height:18px;"></div>
+                <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
+                    <button type="button" onclick="closePasswordModal()" style="padding:8px 14px; border:1px solid #d1d5db; background:#fff; border-radius:8px; cursor:pointer;">Cancel</button>
+                    <button type="submit" style="padding:8px 16px; border:none; background:linear-gradient(135deg,#436cf4,#7559dd); color:#fff; border-radius:8px; cursor:pointer; font-weight:600;">Update Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        function openPasswordModal() {
+            const m = document.getElementById("password-modal");
+            if (m) { m.style.display = "flex"; document.getElementById("cp-status").textContent = ""; }
+        }
+        function closePasswordModal() {
+            const m = document.getElementById("password-modal");
+            if (m) m.style.display = "none";
+        }
+        async function submitPasswordChange(e) {
+            e.preventDefault();
+            const status = document.getElementById("cp-status");
+            const fd = new FormData();
+            fd.append("current_password", document.getElementById("cp-current").value);
+            fd.append("new_password", document.getElementById("cp-new").value);
+            try {
+                const res = await fetch("/api/account/change-password", { method: "POST", body: fd });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    status.style.color = "#15803d";
+                    status.textContent = data.message || "Password updated.";
+                    document.getElementById("cp-current").value = "";
+                    document.getElementById("cp-new").value = "";
+                } else {
+                    status.style.color = "#b91c1c";
+                    status.textContent = data.detail || "Failed to update password.";
+                }
+            } catch (err) {
+                status.style.color = "#b91c1c";
+                status.textContent = "Network error.";
+            }
+        }
+        document.getElementById("password-modal")?.addEventListener("click", (e) => {
+            if (e.target.id === "password-modal") closePasswordModal();
+        });
     </script>
 </body>
 </html>
