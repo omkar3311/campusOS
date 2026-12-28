@@ -1,0 +1,40 @@
+# Version control & editor files
+.git
+.gitignore
+.vscode
+.idea
+.pytest_cache
+
+# Secrets (provide via environment variables in production)
+.env
+.env.*
+!.env.example
+
+# Virtual environments & caches
+.venv
+*/.venv
+venv
+*/venv
+__pycache__
+*/__pycache__
+*.pyc
+
+# Standalone desktop YOLO app (not part of the web server image)
+application
+
+# Runtime logs, uploads, and ephemeral vector DBs
+logs
+*/logs
+*.log
+*.log.*
+resume_agent/web/uploads/*
+study_agent/data/user_sessions/*
+study_agent/data/documents_registry.json
+resume_agent/data/chroma_db/*
+helpdesk_agent/data/chroma_db/*
+
+# Docs, compose & local scratch
+*.md
+!README.md
+compose.yaml
+resume_agent/omkar2.pdf
