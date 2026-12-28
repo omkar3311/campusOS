@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#050508">
+  <meta name="theme-color" content="#F6F8FC">
   <meta name="description" content="CampusOS — The Interactive Multi-Agent Cinematic Story. Discover how four autonomous AI agents unite into one seamless campus operating system.">
   <title>CampusOS — Interactive Multi-Agent Story & Architecture</title>
   
@@ -26,6 +26,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   
   <!-- Landing CSS -->
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+  <link rel="stylesheet" href="/static/css/layout.css">
   <link rel="stylesheet" href="/static/css/landing.css">
 </head>
 <body class="story-body">
@@ -46,27 +49,10 @@
     <div class="scroll-progress-fill" id="scrollProgressFill"></div>
   </div>
 
-  <!-- Global HUD: Telemetry Bar & Audio Control -->
-  <header class="cinematic-header" id="cinematicHeader">
-    <div class="header-inner">
-      <a href="#hero" class="brand-unit" aria-label="CampusOS Home">
-        <div class="brand-gem"><span class="gem-glyph">C</span></div>
-        <div class="brand-text-block">
-          <span class="brand-title">Campus<span>OS</span></span>
-          <span class="brand-sub">NEURAL CORE v3.0</span>
-        </div>
-      </a>
-
-      <!-- Story Navigation Chapters (Removed for clean header layout) -->
-
-      <div class="header-right-actions">
-        <a href="/login" class="portal-cta-btn">
-          <span>Portal Access</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-        </a>
-      </div>
-    </div>
-  </header>
+  <!-- Global HUD: Shared Transparent Navigation -->
+  {% set topbar_variant = 'landing' %}
+  {% set topbar_fixed = true %}
+  {% include "partials/_topbar.html" %}
 
   <!-- Right Floating HUD: Live Pipeline Telemetry Widget (Expand / Contract) -->
   <aside class="pipeline-status-hud expanded" id="pipelineStatusHud" aria-label="System Pipeline State">
@@ -194,7 +180,7 @@
           <!-- 4 Orbital Agent Monoliths -->
           <div class="orbit-satellite sat-1" data-target-sec="#agent-1">
             <div class="satellite-card">
-              <span class="sat-badge" style="color: #38bdf8;">01 / PERCEPTION</span>
+              <span class="sat-badge" style="color: #3867F4;">01 / PERCEPTION</span>
               <span class="sat-name">AttendMate AI</span>
               <span class="sat-desc">Biometric Face &amp; Presence</span>
             </div>
@@ -202,7 +188,7 @@
 
           <div class="orbit-satellite sat-2" data-target-sec="#agent-2">
             <div class="satellite-card">
-              <span class="sat-badge" style="color: #818cf8;">02 / COGNITIVE</span>
+              <span class="sat-badge" style="color: #2563EB;">02 / COGNITIVE</span>
               <span class="sat-name">Synapse AI</span>
               <span class="sat-desc">Personalized Adaptive Tutor</span>
             </div>
@@ -210,7 +196,7 @@
 
           <div class="orbit-satellite sat-3" data-target-sec="#agent-3">
             <div class="satellite-card">
-              <span class="sat-badge" style="color: #38bdf8;">03 / TALENT</span>
+              <span class="sat-badge" style="color: #0EA5E9;">03 / TALENT</span>
               <span class="sat-name">Resume-IQ</span>
               <span class="sat-desc">ATS &amp; Career Matching</span>
             </div>
@@ -218,7 +204,7 @@
 
           <div class="orbit-satellite sat-4" data-target-sec="#agent-4">
             <div class="satellite-card">
-              <span class="sat-badge" style="color: #34d399;">04 / OPERATIONS</span>
+              <span class="sat-badge" style="color: #16A34A;">04 / OPERATIONS</span>
               <span class="sat-name">Campus-Desk</span>
               <span class="sat-desc">24/7 Inquiry &amp; Automation</span>
             </div>
@@ -522,7 +508,7 @@
     <!-- ================================================================= -->
     <div class="conduit-stream-highway" id="conduit1to2">
       <div class="highway-tunnel">
-        <div class="highway-laser-line" style="background: linear-gradient(180deg, #38bdf8, #818cf8);"></div>
+        <div class="highway-laser-line" style="background: linear-gradient(180deg, #3867F4, #0EA5E9);"></div>
         <div class="traveling-data-capsule" id="capsule1to2">
           <div class="capsule-core">
             <span class="cap-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
@@ -540,7 +526,7 @@
     <!-- ================================================================= -->
     <!-- 5. AGENT 2: SYNAPSE AI (ADAPTIVE LEARNING & COGNITIVE TUTOR) -->
     <!-- ================================================================= -->
-    <section class="pinned-agent-stage" id="agent-2" data-agent-stage="2" style="--stage-accent: #818cf8; --stage-glow: rgba(129, 140, 248, 0.25);">
+    <section class="pinned-agent-stage" id="agent-2" data-agent-stage="2" style="--stage-accent: #3867F4; --stage-glow: rgba(56, 103, 244, 0.14);">
       <div class="stage-sticky-viewport">
         
         <div class="stage-cinema-grid reverse-grid">
@@ -548,7 +534,7 @@
           <!-- Narrative Column -->
           <div class="stage-story-pane">
             <div class="agent-identity-badge">
-              <span class="agent-index-badge" style="border-color: #818cf8; color: #818cf8;">AGENT 02</span>
+              <span class="agent-index-badge" style="border-color: rgba(56, 103, 244, 0.35); color: #3867F4;">AGENT 02</span>
               <span class="agent-layer-title">COGNITIVE SYNTHESIS LAYER</span>
             </div>
 
@@ -557,7 +543,7 @@
 
             <div class="scrubbed-story-steps">
               <div class="story-step-item active" data-step="0">
-                <div class="step-bullet"><span class="bullet-inner" style="background: #818cf8;"></span></div>
+                <div class="step-bullet"><span class="bullet-inner" style="background: #3867F4;"></span></div>
                 <div class="step-content">
                   <span class="step-phase-tag">STEP 1 / CONTEXT INGESTION</span>
                   <h4 class="step-title">Inherits Student Profile &amp; Lecture Topic</h4>
@@ -566,7 +552,7 @@
               </div>
 
               <div class="story-step-item" data-step="1">
-                <div class="step-bullet"><span class="bullet-inner" style="background: #818cf8;"></span></div>
+                <div class="step-bullet"><span class="bullet-inner" style="background: #3867F4;"></span></div>
                 <div class="step-content">
                   <span class="step-phase-tag">STEP 2 / COGNITIVE GENERATION</span>
                   <h4 class="step-title">Dynamic Analogy &amp; Adaptive Roadmap</h4>
@@ -575,7 +561,7 @@
               </div>
 
               <div class="story-step-item" data-step="2">
-                <div class="step-bullet"><span class="bullet-inner" style="background: #818cf8;"></span></div>
+                <div class="step-bullet"><span class="bullet-inner" style="background: #3867F4;"></span></div>
                 <div class="step-content">
                   <span class="step-phase-tag">STEP 3 / SKILL CERTIFIED</span>
                   <h4 class="step-title">Mastery Milestone Dossier Generated</h4>
@@ -585,7 +571,7 @@
             </div>
 
             <div class="stage-portal-cta">
-              <a href="/login?redirect=/agent/study/" class="btn-stage-access" style="--stage-glow: rgba(129, 140, 248, 0.35);">
+              <a href="/login?redirect=/agent/study/" class="btn-stage-access">
                 <span>Access Synapse Tutor</span>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
               </a>
@@ -728,7 +714,7 @@
     <!-- ================================================================= -->
     <div class="conduit-stream-highway" id="conduit2to3">
       <div class="highway-tunnel">
-        <div class="highway-laser-line" style="background: linear-gradient(180deg, #818cf8, #38bdf8);"></div>
+        <div class="highway-laser-line" style="background: linear-gradient(180deg, #0EA5E9, #3867F4);"></div>
         <div class="traveling-data-capsule" id="capsule2to3">
           <div class="capsule-core">
             <span class="cap-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
@@ -924,7 +910,7 @@
     <!-- ================================================================= -->
     <div class="conduit-stream-highway" id="conduit3to4">
       <div class="highway-tunnel">
-        <div class="highway-laser-line" style="background: linear-gradient(180deg, #38bdf8, #34d399);"></div>
+        <div class="highway-laser-line" style="background: linear-gradient(180deg, #2563EB, #16A34A);"></div>
         <div class="traveling-data-capsule" id="capsule3to4">
           <div class="capsule-core">
             <span class="cap-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
@@ -942,7 +928,7 @@
     <!-- ================================================================= -->
     <!-- 9. AGENT 4: CAMPUS-DESK (24/7 INQUIRY & OPERATIONS DESK) -->
     <!-- ================================================================= -->
-    <section class="pinned-agent-stage" id="agent-4" data-agent-stage="4" style="--stage-accent: #34d399; --stage-glow: rgba(52, 211, 153, 0.25);">
+    <section class="pinned-agent-stage" id="agent-4" data-agent-stage="4" style="--stage-accent: #16A34A; --stage-glow: rgba(22, 163, 74, 0.14);">
       <div class="stage-sticky-viewport">
         
         <div class="stage-cinema-grid reverse-grid">
@@ -950,7 +936,7 @@
           <!-- Narrative Column -->
           <div class="stage-story-pane">
             <div class="agent-identity-badge">
-              <span class="agent-index-badge" style="border-color: #34d399; color: #34d399;">AGENT 04</span>
+              <span class="agent-index-badge" style="border-color: rgba(22, 163, 74, 0.35); color: #15803D;">AGENT 04</span>
               <span class="agent-layer-title">CAMPUS INQUIRIES &amp; OPERATIONS</span>
             </div>
 
@@ -959,7 +945,7 @@
 
             <div class="scrubbed-story-steps">
               <div class="story-step-item active" data-step="0">
-                <div class="step-bullet"><span class="bullet-inner" style="background: #34d399;"></span></div>
+                <div class="step-bullet"><span class="bullet-inner" style="background: #16A34A;"></span></div>
                 <div class="step-content">
                   <span class="step-phase-tag">STEP 1 / INQUIRY INGESTION</span>
                   <h4 class="step-title">Public Ingestion &amp; Ecosystem Telemetry</h4>
@@ -968,7 +954,7 @@
               </div>
 
               <div class="story-step-item" data-step="1">
-                <div class="step-bullet"><span class="bullet-inner" style="background: #34d399;"></span></div>
+                <div class="step-bullet"><span class="bullet-inner" style="background: #16A34A;"></span></div>
                 <div class="step-content">
                   <span class="step-phase-tag">STEP 2 / RETRIEVAL &amp; AUTO-SIGNING</span>
                   <h4 class="step-title">Handbook Vector Search &amp; Document Generation</h4>
@@ -977,7 +963,7 @@
               </div>
 
               <div class="story-step-item" data-step="2">
-                <div class="step-bullet"><span class="bullet-inner" style="background: #34d399;"></span></div>
+                <div class="step-bullet"><span class="bullet-inner" style="background: #16A34A;"></span></div>
                 <div class="step-content">
                   <span class="step-phase-tag">STEP 3 / TOTAL CONVERGENCE</span>
                   <h4 class="step-title">All 4 Agents Complete the Pipeline Cycle</h4>
@@ -987,7 +973,7 @@
             </div>
 
             <div class="stage-portal-cta">
-              <a href="/agent/campus/" class="btn-stage-access" style="--stage-glow: rgba(52, 211, 153, 0.4); background: linear-gradient(135deg, #059669, #10b981);">
+              <a href="/agent/campus/" class="btn-stage-access">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-right:4px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Ask Campus Inquiry AI (Instant Access)</span>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
               </a>
@@ -1165,7 +1151,7 @@
           
           <div class="orch-node-card node-1-card">
             <div class="onc-header">
-              <span class="onc-num" style="color: #38bdf8;">01</span>
+              <span class="onc-num" style="color: #3867F4;">01</span>
               <span class="onc-name">AttendMate AI</span>
             </div>
             <span class="onc-tag">Biometric Perception</span>
@@ -1175,7 +1161,7 @@
 
           <div class="orch-node-card node-2-card">
             <div class="onc-header">
-              <span class="onc-num" style="color: #818cf8;">02</span>
+              <span class="onc-num" style="color: #2563EB;">02</span>
               <span class="onc-name">Synapse AI</span>
             </div>
             <span class="onc-tag">Cognitive Tutoring</span>
@@ -1185,7 +1171,7 @@
 
           <div class="orch-node-card node-3-card">
             <div class="onc-header">
-              <span class="onc-num" style="color: #38bdf8;">03</span>
+              <span class="onc-num" style="color: #0EA5E9;">03</span>
               <span class="onc-name">Resume-IQ</span>
             </div>
             <span class="onc-tag">Career Readiness</span>
@@ -1195,7 +1181,7 @@
 
           <div class="orch-node-card node-4-card">
             <div class="onc-header">
-              <span class="onc-num" style="color: #34d399;">04</span>
+              <span class="onc-num" style="color: #16A34A;">04</span>
               <span class="onc-name">Campus-Desk</span>
             </div>
             <span class="onc-tag">Institutional Desk</span>
@@ -1260,7 +1246,7 @@
             <span>Sign In to Campus Portal</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
-          <a href="/agent/campus/" class="btn-glass-secondary" style="border-color: rgba(52, 211, 153, 0.4); color: #34d399;">
+          <a href="/agent/campus/" class="btn-glass-secondary">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-right:4px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Test Campus Inquiry AI</span>
           </a>
         </div>
@@ -1278,56 +1264,10 @@
   <!-- ================================================================= -->
   <!-- 12. SITE FOOTER -->
   <!-- ================================================================= -->
-  <footer class="cinematic-footer">
-    <div class="footer-core-wrap">
-      
-      <div class="footer-top-grid">
-        <div class="footer-brand-pane">
-          <a href="#hero" class="brand-unit">
-            <div class="brand-gem"><span class="gem-glyph">C</span></div>
-            <span class="brand-title">Campus<span>OS</span></span>
-          </a>
-          <p class="footer-statement">
-            One unified intelligence engine orchestrating personalized learning, placement acceleration, biometric attendance, and 24/7 campus inquiries.
-          </p>
-        </div>
-
-        <div class="footer-links-pane">
-          <span class="fl-header">THE FOUR AGENTS</span>
-          <ul class="fl-list">
-            <li><a href="/login?redirect=/agent/attendance/">01. AttendMate AI (Biometrics)</a></li>
-            <li><a href="/login?redirect=/agent/study/">02. Synapse AI (Learning)</a></li>
-            <li><a href="/login?redirect=/agent/career/">03. Resume-IQ (Careers)</a></li>
-            <li><a href="/agent/campus/" style="color: #34d399;">04. Campus-Desk AI (Public Desk) ↗</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-links-pane">
-          <span class="fl-header">WORKSPACE ACCESS</span>
-          <ul class="fl-list">
-            <li><a href="/login">Student Workspace</a></li>
-            <li><a href="/login">Faculty Dashboard</a></li>
-            <li><a href="/login">HOD &amp; Admin Panel</a></li>
-            <li><a href="/login">Create College Workspace</a></li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="footer-bottom-bar">
-        <span>© 2026 CampusOS. Built with production-oriented multi-agent systems.</span>
-        
-        <div class="footer-runtime-status">
-          <span class="fr-dot"></span>
-          <span>CAMPUS INTELLIGENCE RUNTIME ONLINE</span>
-        </div>
-
-        <a href="#hero" class="back-to-crest">Back to top ↑</a>
-      </div>
-
-    </div>
-  </footer>
+  {% include "partials/_footer.html" %}
 
   <!-- Story Scripts -->
+  <script src="/static/js/ui.js"></script>
   <script src="/static/js/landing-data.js"></script>
   <script src="/static/js/landing.js"></script>
 
