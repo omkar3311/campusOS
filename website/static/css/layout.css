@@ -2,6 +2,15 @@
    CampusOS Shared Layout, Transparent Navbar, Mobile Drawer & Footer
    ========================================================================== */
 
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--cos-nav-height) + 18px);
+}
+
+[id] {
+  scroll-margin-top: calc(var(--cos-nav-height) + 18px);
+}
+
 body.cos-warm-page,
 body.cos-dark-page {
   min-height: 100vh;
@@ -815,6 +824,14 @@ body.cos-warm-page *::after {
 }
 
 @media (max-width: 768px) {
+  html {
+    scroll-padding-top: calc(var(--cos-nav-height-mobile) + 16px);
+  }
+
+  [id] {
+    scroll-margin-top: calc(var(--cos-nav-height-mobile) + 16px);
+  }
+
   .cos-topbar {
     height: var(--cos-nav-height-mobile);
   }
