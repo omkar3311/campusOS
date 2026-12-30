@@ -3,59 +3,83 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CampusOS ResumeIQ — Enterprise AI Resume Intelligence & Placement Engine</title>
+  <meta name="theme-color" content="#F6F8FC">
+  <title>CampusOS ResumeIQ — Career Intelligence & Placement Engine</title>
   
-  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   
   <!-- Markdown Parser (Marked.js) -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
   <link rel="icon" type="image/x-icon" href="static/icon.ico">
 
-  <!-- SaaS Stylesheet -->
+  <!-- CampusOS Shared Stylesheet + Agent Stylesheet -->
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+  <link rel="stylesheet" href="/static/css/layout.css">
   <link rel="stylesheet" href="static/css/style.css">
+  <link rel="stylesheet" href="/static/css/agent-shell.css">
 </head>
-<body>
+<body class="cos-agent-page">
 
-  <!-- ==========================================================================
-       CampusOS Unified Global Header Bar
-       ========================================================================== -->
-  <header class="campusos-global-header">
-    <div class="campusos-brand">
-      <a href="/" class="campusos-logo-mark">
-        <span class="campusos-icon">CO</span>
-        <span class="campusos-name">CampusOS</span>
+  <!-- CampusOS Unified Transparent Topbar -->
+  <header class="cos-topbar cos-topbar--agent" id="cosTopbar">
+    <div class="cos-topbar__inner">
+      <a class="cos-brand" href="/" aria-label="CampusOS Home">
+        <span class="cos-brand__mark" aria-hidden="true">C</span>
+        <span class="cos-brand__copy">
+          <span class="cos-brand__title">Campus<span>OS</span></span>
+          <span class="cos-brand__sub">Career Intelligence</span>
+        </span>
       </a>
-      <span class="campusos-divider">/</span>
-      <span class="campusos-agent-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-right:4px;"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>Career Agent</span>
-    </div>
-    
-    <nav class="campusos-agent-nav" aria-label="CampusOS Agents">
-      <a href="/agent/study/" class="agent-nav-link" data-agent="study">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg><span>Learning</span>
-      </a>
-      <a href="/agent/career/" class="agent-nav-link active" data-agent="career">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg><span>Career</span>
-      </a>
-      <a href="/agent/attendance/" class="agent-nav-link" data-agent="attendance">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg><span>Attendance</span>
-      </a>
-    </nav>
 
-    <div class="campusos-user-dock">
-      <div class="campusos-user-badge">
-        <span class="user-role-tag" id="userRoleTag">Student</span>
-        <span class="user-display-name" id="userDisplayName">Candidate</span>
+      <nav class="cos-nav" aria-label="CampusOS Agents">
+        <a href="/agent/study/" class="cos-nav__link agent-nav-link" data-agent="study">Learning</a>
+        <a href="/agent/career/" class="cos-nav__link agent-nav-link active" data-agent="career" aria-current="page">Career</a>
+        <a href="/agent/attendance/" class="cos-nav__link agent-nav-link" data-agent="attendance">Attendance</a>
+      </nav>
+
+      <div class="cos-topbar__actions">
+        <div class="cos-agent-user-pill">
+          <span class="user-role-tag" id="userRoleTag">Student</span>
+          <span class="user-display-name" id="userDisplayName">Candidate</span>
+        </div>
+        <a id="backToPortalBtn" href="/main_dashboard" class="cos-pill-btn cos-pill-btn--ghost-glass">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          <span id="backToPortalText">Portal</span>
+        </a>
+        <button type="button" class="cos-menu-toggle" id="cosMobileMenuBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="cosMobileDrawer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
       </div>
-      <a id="backToPortalBtn" href="/main_dashboard" class="campusos-exit-btn">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-        <span id="backToPortalText">Portal</span>
-      </a>
     </div>
   </header>
+
+  <div class="cos-drawer-backdrop" id="cosDrawerBackdrop" aria-hidden="true"></div>
+  <aside class="cos-mobile-drawer" id="cosMobileDrawer" role="dialog" aria-modal="true" aria-label="Mobile navigation" aria-hidden="true">
+    <div class="cos-mobile-drawer__head">
+      <a class="cos-brand" href="/">
+        <span class="cos-brand__mark" aria-hidden="true">C</span>
+        <span class="cos-brand__copy">
+          <span class="cos-brand__title">Campus<span>OS</span></span>
+          <span class="cos-brand__sub">Career Intelligence</span>
+        </span>
+      </a>
+      <button type="button" class="cos-modal__close" id="cosDrawerCloseBtn" aria-label="Close navigation menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="cos-mobile-drawer__body">
+      <div class="cos-mobile-drawer__section-label">AI Workspaces</div>
+      <a class="cos-drawer-link agent-nav-link" href="/agent/study/" data-agent="study">Learning Agent</a>
+      <a class="cos-drawer-link agent-nav-link active" href="/agent/career/" data-agent="career">Career Agent</a>
+      <a class="cos-drawer-link agent-nav-link" href="/agent/attendance/" data-agent="attendance">Attendance Agent</a>
+      <a class="cos-drawer-link cos-drawer-link--primary" href="/main_dashboard">Back to Portal</a>
+    </div>
+  </aside>
 
 <div class="app-container">
   
@@ -181,7 +205,10 @@
     
     <!-- Top Navigation Header -->
     <header class="topbar">
-      <div class="topbar-left">
+      <div class="topbar-left" style="display:flex;align-items:center;gap:12px;">
+        <button type="button" class="cos-sidebar-toggle" data-agent-sidebar-toggle aria-label="Toggle tools menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
         <div class="page-headline">
           <div class="page-title" id="topbar-title">AI Copilot & Multi-Agent Assistant</div>
           <div class="page-desc" id="topbar-desc">Ask any question, audit content, or prepare for interviews</div>
@@ -217,7 +244,7 @@
       <div class="chat-layout">
         
         <!-- Chat Message History -->
-        <div class="chat-history" id="chat-history-container">
+        <div class="chat-history" id="chat-history-container" data-cos-scroll-root>
           
           <!-- Default Welcome Screen -->
           <div class="chat-welcome" id="chat-welcome-screen">
@@ -309,7 +336,7 @@
     <!-- ========================================================================
          VIEW 2: ATS Scanner & Structural Audit
          ======================================================================== -->
-    <div class="view-container" id="view-ats">
+    <div class="view-container" id="view-ats" data-cos-scroll-root>
       <div class="dashboard-grid" id="ats-results-container">
         
         <!-- ATS Hero Banner with Radial Gauge -->
@@ -401,13 +428,13 @@
     <!-- ========================================================================
          VIEW 3: Job Description Match & Placement Eligibility
          ======================================================================== -->
-    <div class="view-container" id="view-jd">
+    <div class="view-container" id="view-jd" data-cos-scroll-root>
       <div class="jd-split-layout">
         
         <!-- Left: JD Input Editor -->
         <div class="jd-input-panel">
           <div style="display: flex; align-items: center; justify-content: space-between;">
-            <strong style="font-size: 14px; color: #fff;">Target Job Description</strong>
+            <strong style="font-size: 14px; color: var(--cos-text);">Target Job Description</strong>
           </div>
           
           <div class="jd-sample-buttons">
@@ -430,15 +457,15 @@
         <div class="jd-results-panel" id="jd-results-panel" style="display: none;">
           
           <!-- Eligibility Banner -->
-          <div class="saas-card" style="background: linear-gradient(135deg, #18223d 0%, #101729 100%);">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div class="saas-card cos-agent-banner">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
               <div>
-                <div style="font-size: 11px; text-transform: uppercase; color: var(--text-dim); font-weight: 700; letter-spacing: 0.5px;">Placement Eligibility Verdict</div>
+                <div class="cos-agent-banner-kicker" style="font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Placement Eligibility Verdict</div>
                 <h3 style="font-size: 22px; font-weight: 800; margin-top: 4px;" id="jd-eligibility-title">Placement Assessment</h3>
               </div>
               <div class="ats-grade-pill emerald" id="jd-eligibility-badge">Eligible (0%)</div>
             </div>
-            <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;" id="jd-eligibility-desc">Assessment based on cosine similarity and normalized skill set coverage.</p>
+            <p style="font-size: 13px; margin-top: 4px;" id="jd-eligibility-desc">Assessment based on cosine similarity and normalized skill set coverage.</p>
           </div>
 
           <!-- Score Metrics Row -->
@@ -514,7 +541,7 @@
     <!-- ========================================================================
          VIEW 4: Technical & Behavioral Interview Prep
          ======================================================================== -->
-    <div class="view-container" id="view-interview">
+    <div class="view-container" id="view-interview" data-cos-scroll-root>
       <div class="interview-studio" id="interview-studio">
         <section class="interview-setup" id="interview-setup">
           <div class="interview-setup-copy">
@@ -594,9 +621,9 @@
     <!-- ========================================================================
          VIEW 5: Coding & DSA Practice Roadmap
          ======================================================================== -->
-    <div class="view-container" id="view-coding">
+    <div class="view-container" id="view-coding" data-cos-scroll-root>
       <div class="dashboard-grid">
-        <div class="saas-card" style="background: linear-gradient(135deg, #181d33 0%, #0e1424 100%);">
+        <div class="saas-card cos-agent-banner">
           <div class="card-title-group">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="16 18 22 12 16 6"></polyline>
@@ -604,7 +631,7 @@
             </svg>
             <div>
               <h3>Personalized Coding & DSA Practice Engine</h3>
-              <p style="color: var(--text-muted); font-size: 13px;">Curates LeetCode patterns, algorithmic topics, and coding challenges customized to your demonstrated skills.</p>
+              <p style="font-size: 13px;">Curates LeetCode patterns, algorithmic topics, and coding challenges customized to your demonstrated skills.</p>
             </div>
           </div>
         </div>
@@ -628,16 +655,16 @@
     <!-- ========================================================================
          VIEW 6: Career Trajectory & Role Advisor
          ======================================================================== -->
-    <div class="view-container" id="view-career">
+    <div class="view-container" id="view-career" data-cos-scroll-root>
       <div class="dashboard-grid">
-        <div class="saas-card" style="background: linear-gradient(135deg, #181d33 0%, #0e1424 100%);">
+        <div class="saas-card cos-agent-banner">
           <div class="card-title-group">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
             </svg>
             <div>
               <h3>Career Trajectory & Role Recommendation</h3>
-              <p style="color: var(--text-muted); font-size: 13px;">Explores high-match career paths, emerging roles, and promotion pathways supported by your verified experience.</p>
+              <p style="font-size: 13px;">Explores high-match career paths, emerging roles, and promotion pathways supported by your verified experience.</p>
             </div>
           </div>
         </div>
@@ -661,7 +688,7 @@
     <!-- ========================================================================
          VIEW 7: Multi-Candidate Leaderboard & Comparison
          ======================================================================== -->
-    <div class="view-container" id="view-compare">
+    <div class="view-container" id="view-compare" data-cos-scroll-root>
       <div class="dashboard-grid">
         <div class="saas-card">
           <div class="saas-card-header">
@@ -709,7 +736,7 @@
     <!-- ========================================================================
          VIEW 8: Resume Memory & Raw Vector Knowledge
          ======================================================================== -->
-    <div class="view-container" id="view-profile">
+    <div class="view-container" id="view-profile" data-cos-scroll-root>
       <div class="dashboard-grid">
         <div class="two-col-grid">
           
@@ -777,8 +804,8 @@
       Only PDF and DOCX files are allowed. Upload a single resume or multiple resumes to build a user-specific career memory.
     </p>
 
-    <div style="margin: 8px 0 12px; font-size: 11px; color: var(--text-dim); background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.16); border-radius: 10px; padding: 8px 10px;">
-      <strong style="color: #dbeafe;">Allowed formats:</strong> PDF and DOCX only
+    <div style="margin: 8px 0 12px; font-size: 11px; color: var(--cos-primary-hover); background: rgba(56,103,244,0.08); border: 1px solid rgba(56,103,244,0.18); border-radius: 10px; padding: 8px 10px;">
+      <strong>Allowed formats:</strong> PDF and DOCX only
     </div>
 
     <div class="dropzone-area" id="dropzone-input">
@@ -790,7 +817,7 @@
         </svg>
       </div>
       <div>
-        <strong style="color: #fff; font-size: 13px;">Drag & Drop files here, or click to browse</strong>
+        <strong style="color: var(--cos-text); font-size: 13px;">Drag & Drop files here, or click to browse</strong>
         <div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">Supports PDF and DOCX files</div>
       </div>
       <input type="file" id="file-upload-element" multiple accept=".pdf,.docx" style="display: none;">
@@ -825,6 +852,7 @@
 <div class="toast-stack" id="toast-stack"></div>
 
 <!-- SaaS Frontend Engine Script -->
+<script src="/static/js/ui.js"></script>
 <script src="static/js/app.js"></script>
 
 </body>
