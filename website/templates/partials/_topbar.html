@@ -49,13 +49,11 @@
       {% if variant == 'landing' %}
         <a class="cos-nav__link" href="#hero">Overview</a>
         <a class="cos-nav__link" href="/agent/campus/">Campus Inquiry AI</a>
-        <a class="cos-nav__link" href="/help-center#help">Help Center</a>
       {% elif variant == 'new_home' %}
         <a class="cos-nav__link" href="#learning">Learning</a>
         <a class="cos-nav__link" href="#career">Career</a>
         <a class="cos-nav__link" href="#attendance">Attendance</a>
         <a class="cos-nav__link cos-nav__link--accent" href="/agent/campus/">Campus Inquiry AI</a>
-        <a class="cos-nav__link" href="/help-center#help">Help Center</a>
       {% elif variant in ['auth', 'otp'] %}
         <a class="cos-nav__link" href="/">Home</a>
         <a class="cos-nav__link" href="/help-center#help">Help Center</a>
@@ -117,12 +115,8 @@
       {% elif variant == 'invite_teacher' %}
         <span class="cos-topbar-badge">Faculty Onboarding</span>
       {% elif variant == 'help' %}
-        {% if auth_user and auth_user.get('role') %}
-          {% set dash_href = '/student/dashboard' if auth_user.get('role') == 'student' else '/dashboard' %}
-          <a class="cos-pill-btn cos-pill-btn--hide-mobile" href="{{ dash_href }}">Go to Dashboard</a>
-        {% else %}
-          <a class="cos-pill-btn cos-pill-btn--hide-mobile" href="/login">Sign In</a>
-        {% endif %}
+        <a class="cos-nav__link cos-pill-btn--hide-mobile" href="/">Back to Home</a>
+        <a class="cos-pill-btn cos-pill-btn--hide-mobile" href="/login">Sign In</a>
       {% elif variant == 'student' %}
         <label class="cos-search" aria-label="Global search">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -316,14 +310,12 @@
     {% if variant == 'landing' %}
       <a class="cos-drawer-link" href="#hero">Overview</a>
       <a class="cos-drawer-link" href="/agent/campus/">Campus Inquiry AI</a>
-      <a class="cos-drawer-link" href="/help-center#help">Help Center</a>
       <a class="cos-drawer-link cos-drawer-link--primary" href="/login">Portal Access</a>
     {% elif variant == 'new_home' %}
       <a class="cos-drawer-link" href="#learning">Learning Agent</a>
       <a class="cos-drawer-link" href="#career">Career Agent</a>
       <a class="cos-drawer-link" href="#attendance">Attendance Agent</a>
       <a class="cos-drawer-link" href="/agent/campus/">Campus Inquiry AI</a>
-      <a class="cos-drawer-link" href="/help-center#help">Help Center</a>
       <a class="cos-drawer-link cos-drawer-link--primary" href="/login">Launch Portal</a>
     {% elif variant in ['auth', 'otp'] %}
       <a class="cos-drawer-link" href="/">Home</a>
@@ -340,12 +332,8 @@
       <a class="cos-drawer-link" href="#terms">Terms &amp; Conditions</a>
       <a class="cos-drawer-link" href="#support">Support</a>
       <a class="cos-drawer-link" href="#help">Help Center</a>
-      {% if auth_user and auth_user.get('role') %}
-        {% set dash_href = '/student/dashboard' if auth_user.get('role') == 'student' else '/dashboard' %}
-        <a class="cos-drawer-link cos-drawer-link--primary" href="{{ dash_href }}">Go to Dashboard</a>
-      {% else %}
-        <a class="cos-drawer-link cos-drawer-link--primary" href="/login">Sign In</a>
-      {% endif %}
+      <a class="cos-drawer-link" href="/">Back to Home</a>
+      <a class="cos-drawer-link cos-drawer-link--primary" href="/login">Sign In</a>
     {% elif variant == 'student' %}
       <a class="cos-drawer-link active" href="{% if current_role in ['teacher', 'hod'] %}/dashboard{% else %}/student/dashboard{% endif %}">Dashboard</a>
       {% if current_role not in ['teacher', 'hod'] %}
