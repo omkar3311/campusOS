@@ -4020,11 +4020,10 @@ def _support_template_context(
     support_error: Optional[str] = None,
     form_data: Optional[dict] = None,
 ) -> dict:
-    auth_user = get_current_user_from_request(request)
     support_configured = bool(os.getenv("SUPPORT_EMAIL", "").strip())
     return {
         "request": request,
-        "auth_user": auth_user,
+        "auth_user": None,
         "support_configured": support_configured,
         "support_categories": _SUPPORT_CATEGORIES,
         "support_csrf_token": _issue_support_csrf_token(),
