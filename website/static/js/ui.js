@@ -9,16 +9,64 @@
     var topbar = document.getElementById("cosTopbar");
     if (!topbar) return;
 
+    var scrollRoots = Array.from(document.querySelectorAll("[data-cos-scroll-root]"));
+
     function updateScrollState() {
-      if (window.scrollY > 16) {
-        topbar.classList.add("is-scrolled");
-      } else {
-        topbar.classList.remove("is-scrolled");
-      }
+      var scrolled = window.scrollY > 16 || scrollRoots.some(function (el) {
+        return el.scrollTop > 16;
+      });
+      topbar.classList.toggle("is-scrolled", scrolled);
     }
 
     updateScrollState();
     window.addEventListener("scroll", updateScrollState, { passive: true });
+    scrollRoots.forEach(function (el) {
+      el.addEventListener("scroll", updateScrollState, { passive: true });
+    });
+  }
+
+  function initAgentSidebarToggle() {
+    var toggles = Array.from(document.querySelectorAll("[data-agent-sidebar-toggle]"));
+    var sidebar = document.querySelector("body.cos-agent-page .sidebar");
+    if (!toggles.length || !sidebar) return;
+
+    var backdrop = document.getElementById("cosAgentSidebarBackdrop");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "cosAgentSidebarBackdrop";
+      backdrop.className = "cos-agent-sidebar-backdrop";
+      document.body.appendChild(backdrop);
+    }
+
+    function setSidebarOpen(isOpen) {
+      sidebar.classList.toggle("mobile-open", isOpen);
+      backdrop.classList.toggle("is-open", isOpen);
+      toggles.forEach(function (btn) {
+        btn.setAttribute("aria-expanded", String(isOpen));
+      });
+    }
+
+    toggles.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        setSidebarOpen(!sidebar.classList.contains("mobile-open"));
+      });
+    });
+
+    backdrop.addEventListener("click", function () {
+      setSidebarOpen(false);
+    });
+
+    sidebar.querySelectorAll(".nav-item, .nav-link").forEach(function (item) {
+      item.addEventListener("click", function () {
+        if (window.innerWidth <= 768) setSidebarOpen(false);
+      });
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && sidebar.classList.contains("mobile-open")) {
+        setSidebarOpen(false);
+      }
+    });
   }
 
   function initMobileDrawer() {
@@ -179,6 +227,7 @@
     initTransparentTopbar();
     initMobileDrawer();
     initTopbarDropdowns();
+    initAgentSidebarToggle();
   });
 
   window.CampusOSUI = {
