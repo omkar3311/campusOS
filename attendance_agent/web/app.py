@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from dotenv import load_dotenv
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -90,6 +90,71 @@ def get_cache_key(college_id: int, classroom_id: int, prn: str, email: str = "")
     return f"{college_id}:{classroom_id}:{identifier}"
 
 
+def _resolve_user_from_request(request: Optional[Request]) -> Optional[dict]:
+    """Read signed CampusOS JWT user payload from HttpOnly cookie or Bearer header."""
+    if request is None:
+        return None
+    token = request.cookies.get("campusos_token")
+    if not token:
+        auth_header = request.headers.get("Authorization")
+        if auth_header and auth_header.startswith("Bearer "):
+            token = auth_header.split(" ", 1)[1].strip()
+    if not token:
+        return None
+    try:
+        from auth import decode_access_token
+        payload = decode_access_token(token)
+        if isinstance(payload, dict):
+            return payload
+    except Exception:
+        pass
+    return None
+
+
+def _fill_student_from_session(
+    request: Optional[Request],
+    prn: str = "",
+    student_name: str = "",
+    student_email: str = "",
+    college_id: int = 0,
+    classroom_id: int = 0,
+) -> tuple[str, str, str, int, int]:
+    """Fill missing student lookup fields from the authenticated student's JWT cookie."""
+    user = _resolve_user_from_request(request)
+    if user and (user.get("role") or "").strip().lower() == "student":
+        prn = prn.strip() or str(user.get("prn") or "").strip()
+        student_name = student_name.strip() or str(user.get("name") or "").strip()
+        student_email = student_email.strip() or str(user.get("email") or "").strip()
+        if college_id <= 0 and user.get("college_id") is not None:
+            try:
+                college_id = int(user["college_id"])
+            except (TypeError, ValueError):
+                pass
+        if classroom_id <= 0 and user.get("classroom_id") is not None:
+            try:
+                classroom_id = int(user["classroom_id"])
+            except (TypeError, ValueError):
+                pass
+    return prn.strip(), student_name.strip(), student_email.strip(), college_id, classroom_id
+
+
+@app.get("/api/me")
+async def get_authenticated_student_context(request: Request):
+    """Hydrate student credentials from the signed CampusOS session cookie."""
+    user = _resolve_user_from_request(request)
+    if not user:
+        return {"authenticated": False}
+    return {
+        "authenticated": True,
+        "role": (user.get("role") or "").strip().lower(),
+        "name": str(user.get("name") or "").strip(),
+        "email": str(user.get("email") or "").strip(),
+        "prn": str(user.get("prn") or "").strip(),
+        "college_id": int(user["college_id"]) if user.get("college_id") is not None else 0,
+        "classroom_id": int(user["classroom_id"]) if user.get("classroom_id") is not None else 0,
+    }
+
+
 @app.get("/api/health")
 async def health_check():
     """Health check endpoint."""
@@ -129,10 +194,17 @@ async def get_default_config():
 
 
 @app.post("/api/attendance")
-async def get_student_attendance(creds: StudentCredentials):
+async def get_student_attendance(request: Request, creds: StudentCredentials):
     """Fetch complete attendance records for a student strictly by PRN."""
-    prn_clean = creds.prn.strip()
-    if not prn_clean or creds.college_id <= 0 or creds.classroom_id <= 0:
+    prn_clean, student_name_clean, student_email_clean, college_id, classroom_id = _fill_student_from_session(
+        request,
+        prn=creds.prn,
+        student_name=creds.student_name,
+        student_email=creds.student_email,
+        college_id=creds.college_id,
+        classroom_id=creds.classroom_id,
+    )
+    if (not prn_clean and not student_email_clean) or college_id <= 0 or classroom_id <= 0:
         return JSONResponse(
             status_code=400,
             content={
@@ -142,16 +214,16 @@ async def get_student_attendance(creds: StudentCredentials):
         )
 
     cache_key = get_cache_key(
-        creds.college_id, creds.classroom_id, prn_clean, creds.student_email
+        college_id, classroom_id, prn_clean, student_email_clean
     )
 
     try:
         service = AttendanceService()
         data = service.get_attendance(
-            student_name=creds.student_name.strip(),
-            student_email=creds.student_email.strip(),
-            college_id=creds.college_id,
-            classroom_id=creds.classroom_id,
+            student_name=student_name_clean,
+            student_email=student_email_clean,
+            college_id=college_id,
+            classroom_id=classroom_id,
             prn=prn_clean,
         )
 
@@ -177,10 +249,17 @@ async def get_student_attendance(creds: StudentCredentials):
 
 
 @app.post("/api/chat")
-async def chat_with_agent(req: ChatRequest):
+async def chat_with_agent(request: Request, req: ChatRequest):
     """Send user query to the LangChain Attendance Agent."""
-    prn_clean = req.prn.strip()
-    if not prn_clean or req.college_id <= 0 or req.classroom_id <= 0:
+    prn_clean, student_name_clean, student_email_clean, college_id, classroom_id = _fill_student_from_session(
+        request,
+        prn=req.prn,
+        student_name=req.student_name,
+        student_email=req.student_email,
+        college_id=req.college_id,
+        classroom_id=req.classroom_id,
+    )
+    if (not prn_clean and not student_email_clean) or college_id <= 0 or classroom_id <= 0:
         return JSONResponse(
             status_code=400,
             content={
@@ -190,7 +269,7 @@ async def chat_with_agent(req: ChatRequest):
         )
 
     student_key = get_cache_key(
-        req.college_id, req.classroom_id, prn_clean, req.student_email
+        college_id, classroom_id, prn_clean, student_email_clean
     )
 
     attendance_data = ATTENDANCE_CACHE.get(student_key)
@@ -200,10 +279,10 @@ async def chat_with_agent(req: ChatRequest):
         try:
             service = AttendanceService()
             attendance_data = service.get_attendance(
-                student_name=req.student_name.strip(),
-                student_email=req.student_email.strip(),
-                college_id=req.college_id,
-                classroom_id=req.classroom_id,
+                student_name=student_name_clean,
+                student_email=student_email_clean,
+                college_id=college_id,
+                classroom_id=classroom_id,
                 prn=prn_clean,
             )
             if not attendance_data.get("success"):
@@ -348,6 +427,7 @@ async def calculate_forecast(req: ForecastRequest):
 
 @app.get("/api/analytics")
 async def get_analytics(
+    request: Request,
     prn: str = Query(default=""),
     student_name: str = Query(default=""),
     student_email: str = Query(default=""),
@@ -355,21 +435,28 @@ async def get_analytics(
     classroom_id: int = Query(default=0),
 ):
     """Compute rich statistical analytics for charts and dashboard cards."""
-    prn_clean = prn.strip()
-    if not prn_clean or college_id <= 0 or classroom_id <= 0:
+    prn_clean, student_name_clean, student_email_clean, college_id, classroom_id = _fill_student_from_session(
+        request,
+        prn=prn,
+        student_name=student_name,
+        student_email=student_email,
+        college_id=college_id,
+        classroom_id=classroom_id,
+    )
+    if (not prn_clean and not student_email_clean) or college_id <= 0 or classroom_id <= 0:
         raise HTTPException(
             status_code=400,
             detail="Student PRN, college_id, and classroom_id are required.",
         )
 
-    cache_key = get_cache_key(college_id, classroom_id, prn_clean, student_email)
+    cache_key = get_cache_key(college_id, classroom_id, prn_clean, student_email_clean)
     data = ATTENDANCE_CACHE.get(cache_key)
 
     if not data:
         service = AttendanceService()
         data = service.get_attendance(
-            student_name=student_name.strip(),
-            student_email=student_email.strip(),
+            student_name=student_name_clean,
+            student_email=student_email_clean,
             college_id=college_id,
             classroom_id=classroom_id,
             prn=prn_clean,
