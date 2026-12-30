@@ -82,27 +82,34 @@ document.addEventListener('DOMContentLoaded', () => {
 // Dynamic Return Navigation & CampusOS Header Sync
 function setupReturnNavigation() {
     const urlParams = new URLSearchParams(window.location.search);
-    const explicitReturn = urlParams.get('return_to') || urlParams.get('back') || urlParams.get('redirect');
-    if (explicitReturn) {
-        sessionStorage.setItem('campusos_return_url', explicitReturn);
-    }
-    const savedReturn = sessionStorage.getItem('campusos_return_url');
-    const role = urlParams.get('role') || 'student';
-    const name = urlParams.get('name') || (role === 'hod' ? 'HOD Admin' : (role === 'teacher' ? 'Faculty' : 'Student'));
-    
-    let returnUrl = explicitReturn || savedReturn;
-    if (!returnUrl) {
-        if (role === 'hod') returnUrl = '/';
-        else if (role === 'teacher') returnUrl = '/';
-        else if (role === 'student') returnUrl = '/';
-        else if (document.referrer && !document.referrer.includes('/agent/')) returnUrl = document.referrer;
-        else returnUrl = '/';
-    }
+    const isAuthenticated = document.body?.dataset?.authenticated === 'true';
+    const verifiedRole = (document.body?.dataset?.authRole || '').toLowerCase();
 
-    let returnLabel = 'Dashboard';
-    if (role === 'hod') returnLabel = 'Dashboard';
-    else if (role === 'teacher') returnLabel = 'Dashboard';
-    else if (role === 'student') returnLabel = 'Dashboard';
+    let returnUrl = '/';
+    let returnLabel = 'CampusOS Home';
+    let role = verifiedRole || 'guest';
+    let name = urlParams.get('name') || (role === 'hod' ? 'HOD Admin' : (role === 'teacher' ? 'Faculty' : 'Student'));
+
+    if (!isAuthenticated) {
+        sessionStorage.removeItem('campusos_return_url');
+    } else {
+        const explicitReturn = urlParams.get('return_to') || urlParams.get('back') || urlParams.get('redirect');
+        const isSafeInternal = (val) => typeof val === 'string' && val.startsWith('/') && !val.startsWith('//');
+        if (isSafeInternal(explicitReturn)) {
+            sessionStorage.setItem('campusos_return_url', explicitReturn);
+        }
+        const savedReturn = sessionStorage.getItem('campusos_return_url');
+        if (isSafeInternal(explicitReturn)) {
+            returnUrl = explicitReturn;
+        } else if (isSafeInternal(savedReturn)) {
+            returnUrl = savedReturn;
+        } else if (role === 'student') {
+            returnUrl = '/student/dashboard';
+        } else if (role === 'teacher' || role === 'hod') {
+            returnUrl = '/dashboard';
+        }
+        returnLabel = role === 'student' ? 'Student Portal' : 'Dashboard';
+    }
 
     const backBtn = document.getElementById('backToPortalBtn');
     const backText = document.getElementById('backToPortalText');
@@ -782,10 +789,10 @@ function initEventListeners() {
     DOM.scrollBottomBtn.addEventListener('click', scrollToBottom);
 
     // Topbar Actions
-    DOM.themeToggleBtn.addEventListener('click', toggleTheme);
-    DOM.directoryBtn.addEventListener('click', () => openModal('directoryModal'));
-    DOM.directoryBtnTrigger.addEventListener('click', () => openModal('directoryModal'));
-    DOM.exportChatBtn.addEventListener('click', exportCurrentChat);
+    if (DOM.themeToggleBtn) DOM.themeToggleBtn.addEventListener('click', toggleTheme);
+    if (DOM.directoryBtn) DOM.directoryBtn.addEventListener('click', () => openModal('directoryModal'));
+    if (DOM.directoryBtnTrigger) DOM.directoryBtnTrigger.addEventListener('click', () => openModal('directoryModal'));
+    if (DOM.exportChatBtn) DOM.exportChatBtn.addEventListener('click', exportCurrentChat);
 
     DOM.renameSessionBtn.addEventListener('click', () => {
         const active = State.conversations[State.activeSessionId];
