@@ -4,37 +4,37 @@
  */
 
 :root {
-  /* Core Light Blue Glass Palette */
-  --bg-core: #F6F8FC;
-  --bg-surface: rgba(255, 255, 255, 0.78);
-  --bg-elevated: #EFF3FA;
-  --border-subtle: rgba(148, 163, 184, 0.24);
-  --border-bright: rgba(148, 163, 184, 0.42);
-  --border-glow: rgba(56, 103, 244, 0.32);
+  /* Core Deep Palette */
+  --bg-core: #040407;
+  --bg-surface: #09090e;
+  --bg-elevated: #0f0f17;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-bright: rgba(255, 255, 255, 0.18);
+  --border-glow: rgba(91, 140, 255, 0.4);
 
-  /* Selective Blue Accents */
-  --blue: #3867F4;
-  --cyan: #0EA5E9;
-  --indigo: #4F46E5;
-  --violet: #2563EB;
-  --emerald: #16A34A;
-  --green: #16A34A;
-  --hazard: #DC2626;
+  /* Agent Accents */
+  --blue: #3b82f6;
+  --cyan: #38bdf8;
+  --indigo: #818cf8;
+  --violet: #7c3aed;
+  --emerald: #34d399;
+  --green: #10b981;
+  --hazard: #f87171;
 
   /* Typography */
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "DM Mono", monospace;
 
   /* Radii */
   --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 18px;
-  --r-xl: 24px;
+  --r-md: 14px;
+  --r-lg: 24px;
+  --r-xl: 36px;
   --r-full: 9999px;
 
   /* Shadows */
-  --shadow-deep: 0 24px 60px rgba(48, 43, 37, 0.08);
+  --shadow-deep: 0 30px 100px rgba(0, 0, 0, 0.8);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -49,8 +49,8 @@
 }
 
 html.story-html {
-  background-color: #F6F8FC;
-  color-scheme: light;
+  background-color: var(--bg-core);
+  color-scheme: dark;
 }
 
 html.lenis, html.lenis body {
@@ -75,11 +75,8 @@ html.lenis, html.lenis body {
 
 body.story-body {
   font-family: var(--font-body);
-  background-color: #F6F8FC;
-  background-image:
-    radial-gradient(ellipse 85% 50% at 15% -5%, rgba(56, 103, 244, 0.08), transparent 60%),
-    radial-gradient(ellipse 75% 45% at 88% 12%, rgba(14, 165, 233, 0.06), transparent 55%);
-  color: #172033;
+  background-color: var(--bg-core);
+  color: #f8fafc;
   line-height: 1.6;
   overflow-x: hidden;
   position: relative;
@@ -2820,155 +2817,3 @@ body.story-body {
     display: none !important;
   }
 }
-
-/* ========================================================================= */
-/* WARM PREMIUM GLASSMORPHISM HARMONIZATION                                  */
-/* ========================================================================= */
-
-.webgl-canvas { opacity: 0.38; }
-.noise-overlay { opacity: 0.02; }
-.ambient-vignette,
-.cta-plasma-glow { display: none; }
-.cursor-spotlight { background: radial-gradient(circle, rgba(56, 103, 244, 0.07), transparent 65%); }
-.scroll-progress-fill { background: linear-gradient(90deg, #3867F4, #0EA5E9, #16A34A); }
-
-.story-body h1,
-.story-body h2,
-.story-body h3,
-.story-body h4,
-.hero-epic-title,
-.problem-mega-title,
-.agent-mega-heading,
-.orch-mega-title,
-.cta-epic-heading,
-.hi-title,
-.sat-name,
-.step-title,
-.onc-name {
-  color: #172033 !important;
-  -webkit-text-fill-color: #172033 !important;
-  background: none !important;
-  font-family: var(--cos-font-display, "Plus Jakarta Sans", sans-serif) !important;
-}
-
-.hero-epic-subheading,
-.agent-tagline-text,
-.step-desc,
-.problem-subtext,
-.cta-epic-subheading,
-.sat-desc,
-.onc-action,
-.hw-desc,
-.hi-lbl {
-  color: #64748B !important;
-}
-
-.hero-tech-badge,
-.highway-status-badge,
-.monolith-status-pill,
-.agent-index-badge,
-.topic-chip-btn,
-.prompt-chip-btn {
-  background: rgba(255, 255, 255, 0.80) !important;
-  border: 1px solid rgba(148, 163, 184, 0.30) !important;
-  color: #172033 !important;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
-}
-
-.topic-chip-btn.active,
-.prompt-chip-btn.active {
-  background: rgba(56, 103, 244, 0.12) !important;
-  border-color: rgba(56, 103, 244, 0.34) !important;
-  color: #1D4ED8 !important;
-}
-
-.pipeline-status-hud,
-.satellite-card,
-.problem-pain-card,
-.hologram-hud-monolith,
-.orch-node-card,
-.holistic-impact-hud,
-.cta-monolith-card,
-.telemetry-card,
-.hi-box,
-.dispatch-card,
-.traveling-data-capsule {
-  background: rgba(255, 255, 255, 0.78) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
-  border: 1px solid rgba(148, 163, 184, 0.28) !important;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
-  color: #172033 !important;
-}
-
-.monolith-top-bar,
-.monolith-bottom-bar,
-.hud-mini-header,
-.hud-collapsed-preview,
-.orbit-node-ring {
-  background: rgba(241, 245, 252, 0.86) !important;
-  border-color: rgba(148, 163, 184, 0.24) !important;
-  color: #172033 !important;
-}
-
-.hud-status-text,
-.badge-code,
-.agent-layer-title,
-.step-phase-tag,
-.hw-step,
-.hi-tag,
-.onc-tag {
-  color: #3867F4 !important;
-}
-
-.story-step-item {
-  border-color: rgba(148, 163, 184, 0.22) !important;
-  background: rgba(255, 255, 255, 0.55) !important;
-}
-
-.story-step-item.active {
-  background: rgba(255, 255, 255, 0.90) !important;
-  border-color: rgba(56, 103, 244, 0.34) !important;
-}
-
-.btn-glow-primary,
-.btn-stage-access {
-  background: #3867F4 !important;
-  color: #FFFFFF !important;
-  border: 1px solid rgba(37, 84, 227, 0.30) !important;
-  box-shadow: 0 8px 22px rgba(56, 103, 244, 0.22) !important;
-}
-
-.btn-glow-primary:hover,
-.btn-stage-access:hover {
-  background: #2554E3 !important;
-}
-
-.btn-glass-secondary {
-  background: rgba(255, 255, 255, 0.82) !important;
-  color: #172033 !important;
-  border: 1px solid rgba(148, 163, 184, 0.36) !important;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
-}
-
-.btn-glass-secondary:hover {
-  background: #FFFFFF !important;
-  border-color: #3867F4 !important;
-}
-
-.hero-reactor-stage .reactor-core-orb {
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.96), rgba(239, 246, 255, 0.92)) !important;
-  border: 1px solid rgba(56, 103, 244, 0.28) !important;
-  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.08) !important;
-  color: #172033 !important;
-}
-
-.core-brand-label { color: #172033 !important; }
-.core-brand-label span { color: #3867F4 !important; }
-.core-state-text { color: #16A34A !important; }
-.reactor-ring { border-color: rgba(56, 103, 244, 0.24) !important; }
-.cs-progress-bar { background: #E2E8F4 !important; }
-.cs-progress-fill { background: linear-gradient(90deg, #3867F4, #0EA5E9) !important; }
-.text-cyan { color: #3867F4 !important; }
-.text-indigo { color: #0EA5E9 !important; }
-.text-green { color: #16A34A !important; }
