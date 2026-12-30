@@ -81,8 +81,8 @@ def _college_scope(college_id: Optional[int]) -> tuple[str, str, Path]:
     return "global", settings.chroma_collection, DOCS_DIR
 
 
-def _resolve_college_id_from_request(request: Optional[Request]) -> Optional[int]:
-    """Read college_id from signed campusos_token JWT cookie when available."""
+def _resolve_user_from_request(request: Optional[Request]) -> Optional[dict]:
+    """Read and verify the signed campusos_token JWT payload when available."""
     if request is None:
         return None
     token = request.cookies.get("campusos_token")
@@ -95,10 +95,21 @@ def _resolve_college_id_from_request(request: Optional[Request]) -> Optional[int
     try:
         from auth import decode_access_token
         payload = decode_access_token(token)
-        if payload and payload.get("college_id") is not None:
-            return int(payload["college_id"])
+        if isinstance(payload, dict):
+            return payload
     except Exception:
         pass
+    return None
+
+
+def _resolve_college_id_from_request(request: Optional[Request]) -> Optional[int]:
+    """Read college_id from signed campusos_token JWT cookie when available."""
+    payload = _resolve_user_from_request(request)
+    if payload and payload.get("college_id") is not None:
+        try:
+            return int(payload["college_id"])
+        except (TypeError, ValueError):
+            return None
     return None
 
 
@@ -163,10 +174,17 @@ class ChatResponse(BaseModel):
 @app.get("/", response_class=HTMLResponse)
 async def serve_app(request: Request):
     """Renders the single SaaS application interface."""
+    auth_user = _resolve_user_from_request(request)
+    auth_role = (auth_user.get("role") or "").strip().lower() if auth_user else ""
+    is_authenticated = bool(auth_user and auth_role in {"student", "teacher", "hod"})
     response = templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={"version": int(time.time())}
+        context={
+            "version": int(time.time()),
+            "is_authenticated": is_authenticated,
+            "auth_role": auth_role if is_authenticated else "",
+        }
     )
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     response.headers["Pragma"] = "no-cache"
