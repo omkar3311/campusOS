@@ -539,7 +539,7 @@
                   minlength="2"
                   maxlength="100"
                   placeholder="Enter your name"
-                  value="{{ form_data.name if form_data is defined and form_data else (auth_user.get('name', '') if auth_user else '') }}"
+                  value="{{ form_data.name if form_data is defined and form_data else '' }}"
                 />
               </div>
 
@@ -553,7 +553,7 @@
                   required
                   maxlength="254"
                   placeholder="you@institution.edu"
-                  value="{{ form_data.email if form_data is defined and form_data else (auth_user.get('email', '') if auth_user else '') }}"
+                  value="{{ form_data.email if form_data is defined and form_data else '' }}"
                 />
               </div>
             </div>
