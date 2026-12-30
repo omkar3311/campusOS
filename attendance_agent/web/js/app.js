@@ -11,7 +11,7 @@ const qCollegeId = urlParams.get("college_id");
 const qClassroomId = urlParams.get("classroom_id");
 const qPrn = urlParams.get("prn");
 
-const API_BASE = window.location.pathname.replace(/\/$/, "");
+const API_BASE = window.location.pathname.replace(/\/index\.html$/, "").replace(/\/$/, "");
 
 // Application State
 const state = {
@@ -179,9 +179,49 @@ function setupReturnNavigation() {
   }
 }
 
+// Hydrate student context from signed CampusOS session when URL params are incomplete
+async function hydrateStudentFromSession() {
+  try {
+    const res = await fetch(`${API_BASE}/api/me`, { credentials: "same-origin" });
+    if (!res.ok) return;
+    const me = await res.json();
+    if (!me || !me.authenticated) return;
+
+    if (me.role) state.role = me.role;
+    if ((me.role || "") === "student") {
+      state.student.prn = state.student.prn || (me.prn || "").trim();
+      state.student.name = state.student.name || me.name || "";
+      state.student.email = state.student.email || me.email || "";
+      if (!state.student.college_id && me.college_id) state.student.college_id = parseInt(me.college_id, 10) || 0;
+      if (!state.student.classroom_id && me.classroom_id) state.student.classroom_id = parseInt(me.classroom_id, 10) || 0;
+
+      const syncedParams = new URLSearchParams(window.location.search);
+      if (state.role && !syncedParams.get("role")) syncedParams.set("role", state.role);
+      if (state.student.name && !syncedParams.get("name")) syncedParams.set("name", state.student.name);
+      if (state.student.email && !syncedParams.get("email")) syncedParams.set("email", state.student.email);
+      if (state.student.prn && !syncedParams.get("prn")) syncedParams.set("prn", state.student.prn);
+      if (state.student.college_id && !syncedParams.get("college_id")) syncedParams.set("college_id", String(state.student.college_id));
+      if (state.student.classroom_id && !syncedParams.get("classroom_id")) syncedParams.set("classroom_id", String(state.student.classroom_id));
+
+      const qs = syncedParams.toString();
+      if (qs) {
+        document.querySelectorAll(".agent-nav-link").forEach((link) => {
+          const base = link.getAttribute("href").split("?")[0];
+          link.setAttribute("href", `${base}?${qs}`);
+        });
+      }
+    }
+  } catch (err) {
+    console.warn("Session hydration note:", err);
+  }
+}
+
 // Load Attendance & Analytics Data
 async function loadApplicationData() {
   if (!state.student.prn || !state.student.college_id || !state.student.classroom_id) {
+    await hydrateStudentFromSession();
+  }
+  if ((!state.student.prn && !state.student.email) || !state.student.college_id || !state.student.classroom_id) {
     updateStudentUI();
     applyRoleVisibility();
     showToast(
