@@ -3,49 +3,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#F6F8FC">
     <title>CampusOS AI | Intelligent College Helpdesk</title>
     <meta name="description" content="CampusOS AI is an enterprise virtual assistant for students and faculty, delivering instant answers from official college policies, handbooks, and regulations.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="icon" type="image/x-icon" href="static/icon.ico">
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
     <link rel="stylesheet" href="static/css/style.css?v={{ version or '1.0' }}">
+    <link rel="stylesheet" href="/static/css/agent-shell.css">
     <!-- Marked.js for markdown rendering -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
-<body>
+<body class="cos-agent-page" data-authenticated="{{ 'true' if is_authenticated else 'false' }}" data-auth-role="{{ auth_role or '' }}">
 
-    <!-- ==========================================================================
-         CampusOS Unified Global Header Bar
-         ========================================================================== -->
-    <header class="campusos-global-header">
-        <div class="campusos-brand">
-            <a href="/" class="campusos-logo-mark">
-                <span class="campusos-icon">CO</span>
-                <span class="campusos-name">CampusOS</span>
+    <!-- CampusOS Unified Transparent Topbar -->
+    <header class="cos-topbar cos-topbar--agent" id="cosTopbar">
+        <div class="cos-topbar__inner">
+            <a class="cos-brand" href="/" aria-label="CampusOS Home">
+                <span class="cos-brand__mark" aria-hidden="true">C</span>
+                <span class="cos-brand__copy">
+                    <span class="cos-brand__title">Campus<span>OS</span></span>
+                    <span class="cos-brand__sub">Campus Inquiry AI</span>
+                </span>
             </a>
-            <span class="campusos-divider">/</span>
-            <span class="campusos-agent-badge" style="background: rgba(16, 185, 129, 0.1); color: #15803d; border-color: rgba(16, 185, 129, 0.25);">💬 Campus Inquiry AI</span>
-        </div>
-        
-        <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #64748b; font-weight: 500;">
-            <span style="display: in
-            line-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 9999px; background: rgba(15, 23, 42, 0.04); border: 1px solid rgba(15, 23, 42, 0.08);">
-                <span>🏛️</span> 24/7 Public Information Desk • Admission & Policies
-            </span>
-        </div>
 
-        <div class="campusos-user-dock">
-            <div class="campusos-status-pill">
-                <span class="pulse-dot"></span>
-                <span class="status-label">Public Desk</span>
+            <nav class="cos-nav" aria-label="Primary navigation">
+                <a class="cos-nav__link" href="/">Overview</a>
+                <a class="cos-nav__link active" href="/agent/campus/" aria-current="page">Campus Inquiry</a>
+                <a class="cos-nav__link" href="/help-center#help">Help Center</a>
+                <a class="cos-nav__link" href="/help-center#support">Support</a>
+            </nav>
+
+            <div class="cos-topbar__actions">
+                <div class="cos-agent-status-pill" title="24/7 Public Information Desk">
+                    <span class="pulse-dot"></span>
+                    <span>Public Desk</span>
+                </div>
+                {% if is_authenticated %}
+                    {% set portal_href = '/student/dashboard' if auth_role == 'student' else '/dashboard' %}
+                    {% set portal_label = 'Student Portal' if auth_role == 'student' else 'Dashboard' %}
+                {% else %}
+                    {% set portal_href = '/' %}
+                    {% set portal_label = 'CampusOS Home' %}
+                {% endif %}
+                <a id="backToPortalBtn" href="{{ portal_href }}" class="cos-pill-btn cos-pill-btn--ghost-glass">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span id="backToPortalText">{{ portal_label }}</span>
+                </a>
+                <button type="button" class="cos-menu-toggle" id="cosMobileMenuBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="cosMobileDrawer">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+                    </svg>
+                </button>
             </div>
-            <a id="backToPortalBtn" href="/" class="campusos-exit-btn">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-                <span id="backToPortalText">CampusOS Home</span>
-            </a>
         </div>
     </header>
+
+    <div class="cos-drawer-backdrop" id="cosDrawerBackdrop" aria-hidden="true"></div>
+    <aside class="cos-mobile-drawer" id="cosMobileDrawer" role="dialog" aria-modal="true" aria-label="Mobile navigation" aria-hidden="true">
+        <div class="cos-mobile-drawer__head">
+            <a class="cos-brand" href="/">
+                <span class="cos-brand__mark" aria-hidden="true">C</span>
+                <span class="cos-brand__copy">
+                    <span class="cos-brand__title">Campus<span>OS</span></span>
+                    <span class="cos-brand__sub">Campus Inquiry AI</span>
+                </span>
+            </a>
+            <button type="button" class="cos-modal__close" id="cosDrawerCloseBtn" aria-label="Close navigation menu">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="cos-mobile-drawer__body">
+            <div class="cos-mobile-drawer__section-label">Public Information</div>
+            <a class="cos-drawer-link" href="/">CampusOS Home</a>
+            <a class="cos-drawer-link active" href="/agent/campus/">Campus Inquiry AI</a>
+            <a class="cos-drawer-link" href="/help-center#help">Help Center</a>
+            <a class="cos-drawer-link" href="/help-center#support">Support</a>
+            {% if is_authenticated %}
+            <a class="cos-drawer-link cos-drawer-link--primary" href="{{ '/student/dashboard' if auth_role == 'student' else '/dashboard' }}">{{ 'Student Portal' if auth_role == 'student' else 'Dashboard' }}</a>
+            {% else %}
+            <a class="cos-drawer-link cos-drawer-link--primary" href="/login">Portal Login</a>
+            {% endif %}
+        </div>
+    </aside>
 
     <div id="app" class="saas-layout">
         
@@ -117,6 +160,15 @@
                 </div>
             </div>
 
+            <div style="padding: 12px; border-top: 1px solid var(--border);">
+                <button type="button" class="btn btn-secondary" id="directoryBtnTrigger" style="width: 100%; justify-content: flex-start;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                    </svg>
+                    <span>Campus Directory</span>
+                </button>
+            </div>
             
         </aside>
 
@@ -187,7 +239,7 @@
             </header>
 
             <!-- Messages Stream Area -->
-            <div class="chat-viewport" id="chatViewport">
+            <div class="chat-viewport" id="chatViewport" data-cos-scroll-root>
                 <div class="chat-inner-container">
                     
                     <!-- Empty State Hero (Visible when no messages in session) -->
@@ -305,6 +357,12 @@
                 </div>
                 <div class="input-disclaimer-text">
                     CampusOS AI provides answers grounded in official college handbooks and verified institutional policies.
+                    <span style="margin-left:8px;">
+                        <a href="/help-center#privacy-policy" style="color:var(--primary);text-decoration:none;">Privacy</a> ·
+                        <a href="/help-center#terms" style="color:var(--primary);text-decoration:none;">Terms</a> ·
+                        <a href="/help-center#support" style="color:var(--primary);text-decoration:none;">Support</a> ·
+                        <a href="/help-center#help" style="color:var(--primary);text-decoration:none;">Help Center</a>
+                    </span>
                 </div>
             </div>
 
@@ -401,6 +459,7 @@
     <div class="toast-stack" id="toastStack"></div>
 
     <!-- Application Logic -->
+    <script src="/static/js/ui.js"></script>
     <script src="static/js/app.js?v={{ version or '1.0' }}"></script>
 </body>
 </html>
